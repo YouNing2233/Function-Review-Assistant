@@ -1,0 +1,61 @@
+<div class="container">
+  <text class="title">识别结果</text>
+  <text class="subtitle">任意解析式 · 自动分析</text>
+
+  <div class="res-card" if="{{matched}}">
+    <text class="res-fn">{{fnName}}</text>
+    <text class="res-type">{{fnType}}</text>
+    <div class="res-meta">
+      <text class="meta-line" for="{{line in metaLines}}">{{line}}</text>
+    </div>
+  </div>
+
+  <div class="res-card" if="{{unmatched}}">
+    <text class="res-fn">无法识别</text>
+    <text class="res-type">你输入：{{rawShow}}</text>
+    <text class="res-hint">{{errMsg}}</text>
+    <text class="res-hint">例：1/√x、x^2、√(x+1)，可带 (0,10)</text>
+  </div>
+
+  <text class="action-title">选择要计算的性质</text>
+
+  <div class="grid" if="{{matched}}">
+    <div class="grow">
+      <div class="tile" onclick="onMono">
+        <div class="tile-left">
+          <text class="tile-name">单调性</text>
+          <text class="tile-desc">填区间推导</text>
+        </div>
+        <text class="tile-arrow">›</text>
+      </div>
+      <div class="tile" onclick="onParity">
+        <div class="tile-left">
+          <text class="tile-name">奇偶性</text>
+          <text class="tile-desc">算 f(−x) 判定</text>
+        </div>
+        <text class="tile-arrow">›</text>
+      </div>
+    </div>
+    <div class="grow">
+      <div class="tile" onclick="onZero">
+        <div class="tile-left">
+          <text class="tile-name">零点</text>
+          <text class="tile-desc">解 f(x)=0</text>
+        </div>
+        <text class="tile-arrow">›</text>
+      </div>
+      <div class="tile" onclick="onExt">
+        <div class="tile-left">
+          <text class="tile-name">最值</text>
+          <text class="tile-desc">填区间求最值</text>
+        </div>
+        <text class="tile-arrow">›</text>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="btn-ghost" onclick="onBack"><text class="btn-text">重输</text></div>
+    <div class="btn-ghost" onclick="onHome"><text class="btn-text">主页</text></div>
+  </div>
+</div>

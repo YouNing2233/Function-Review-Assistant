@@ -1,0 +1,137 @@
+.container {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+}
+.title {
+  font-size: 24px;
+  height: 32px;
+  color: #ff9f1c;
+}
+.subtitle {
+  font-size: 14px;
+  height: 19px;
+  color: #7d8590;
+  margin-top: 1px;
+}
+.res-card {
+  width: 360px;
+  height: 118px;
+  margin-top: 4px;
+  background-color: #12161c;
+  border-radius: 14px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.res-fn {
+  font-size: 25px;
+  height: 34px;
+  color: #ffb143;
+}
+.res-type {
+  font-size: 15px;
+  height: 20px;
+  color: #4fd1a5;
+  margin-top: 1px;
+}
+.res-hint {
+  font-size: 14px;
+  height: 19px;
+  color: #9aa2ad;
+  margin-top: 1px;
+  text-align: center;
+}
+.res-meta {
+  width: 100%;
+  height: 42px;
+  margin-top: 2px;
+  flex-direction: column;
+  align-items: center;
+}
+.meta-line {
+  font-size: 14px;
+  height: 20px;
+  color: #9aa2ad;
+  text-align: center;
+}
+.action-title {
+  font-size: 15px;
+  height: 21px;
+  color: #7d8590;
+  margin-top: 5px;
+  margin-bottom: 3px;
+}
+.grid {
+  width: 366px;
+  height: 124px;
+  flex-direction: column;
+}
+.grow {
+  width: 366px;
+  height: 60px;
+  margin-bottom: 4px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.tile {
+  width: 178px;
+  height: 58px;
+  background-color: #1b2028;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  padding-right: 8px;
+}
+.tile-left {
+  width: 128px;
+  height: 46px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.tile-name {
+  font-size: 20px;
+  height: 26px;
+  color: #eef0f3;
+}
+.tile-desc {
+  font-size: 12px;
+  height: 16px;
+  color: #8a929e;
+  margin-top: 1px;
+}
+.tile-arrow {
+  width: 20px;
+  height: 30px;
+  font-size: 24px;
+  color: #ff9f1c;
+  text-align: center;
+}
+.footer {
+  width: 342px;
+  height: 38px;
+  margin-top: 2px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.btn-ghost {
+  width: 150px;
+  height: 34px;
+  border-radius: 17px;
+  background-color: #151a22;
+  justify-content: center;
+  align-items: center;
+}
+.btn-text {
+  font-size: 16px;
+  color: #9aa2ad;
+}

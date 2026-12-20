@@ -1,0 +1,22 @@
+<div class="container">
+  <text class="title">函数复习</text>
+  <text class="subtitle">人教B版 · 必修一 · 腕上函数工具</text>
+
+  <div class="entry" onclick="onCalc">
+    <div class="entry-left">
+      <text class="entry-name">函数计算</text>
+      <text class="entry-desc">单调性 · 奇偶性 · 零点 · 最值</text>
+    </div>
+    <text class="entry-arrow">›</text>
+  </div>
+
+  <div class="entry" onclick="onDom">
+    <div class="entry-left">
+      <text class="entry-name">求定义域</text>
+      <text class="entry-desc">输入解析式 · 逐步求自然定义域</text>
+    </div>
+    <text class="entry-arrow">›</text>
+  </div>
+
+  <text class="foot">输入自己的解析式，过程全部展开</text>
+</div>

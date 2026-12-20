@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "funcstudy",
+  "version": "1.0.0",
+  "description": "高中数学函数复习助手 (Lite Wearable)",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}

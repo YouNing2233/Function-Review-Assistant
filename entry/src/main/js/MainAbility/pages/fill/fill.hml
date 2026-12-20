@@ -1,0 +1,100 @@
+<div class="container">
+  <text class="title">{{pageTitle}}</text>
+
+  <div class="fill-card">
+    <text class="question">{{questionText}}</text>
+
+    <div class="pick-box" if="{{isMono}}">
+      <text class="pick-text">自动取值：x₁ = {{pick1}}，x₂ = {{pick2}}</text>
+    </div>
+
+    <div class="pick-box" if="{{isExt}}">
+      <text class="pick-text">{{extHint}}</text>
+    </div>
+
+    <div class="fill-row" if="{{isParity}}">
+      <text class="fill-mark" onclick="focus0">{{mark0}}</text>
+      <text class="fill-label">{{label0}}</text>
+      <div class="fill-input" onclick="focus0">
+        <text class="fill-value">{{val0}}</text>
+      </div>
+    </div>
+
+    <div class="fill-row" if="{{isMono}}">
+      <text class="rlabel">区间</text>
+      <text class="bkt-closed" if="{{clL}}" onclick="toggleL">{{bktL}}</text>
+      <text class="bkt-open" if="{{opL}}" onclick="toggleL">{{bktL}}</text>
+      <div class="rinput" onclick="focus0">
+        <text class="rmark">{{mark0}}</text>
+        <text class="rval">{{val0}}</text>
+      </div>
+      <text class="rsep">,</text>
+      <div class="rinput" onclick="focus1">
+        <text class="rmark">{{mark1}}</text>
+        <text class="rval">{{val1}}</text>
+      </div>
+      <text class="bkt-closed" if="{{clR}}" onclick="toggleR">{{bktR}}</text>
+      <text class="bkt-open" if="{{opR}}" onclick="toggleR">{{bktR}}</text>
+    </div>
+    <div class="fill-row" if="{{isExt}}">
+      <text class="rlabel">区间</text>
+      <text class="bkt-closed" if="{{clL}}" onclick="toggleL">{{bktL}}</text>
+      <text class="bkt-open" if="{{opL}}" onclick="toggleL">{{bktL}}</text>
+      <div class="rinput" onclick="focus0">
+        <text class="rmark">{{mark0}}</text>
+        <text class="rval">{{val0}}</text>
+      </div>
+      <text class="rsep">,</text>
+      <div class="rinput" onclick="focus1">
+        <text class="rmark">{{mark1}}</text>
+        <text class="rval">{{val1}}</text>
+      </div>
+      <text class="bkt-closed" if="{{clR}}" onclick="toggleR">{{bktR}}</text>
+      <text class="bkt-open" if="{{opR}}" onclick="toggleR">{{bktR}}</text>
+    </div>
+
+    <div class="auto-box" if="{{isParity}}">
+      <text class="auto-label">应用帮你算：</text>
+      <text class="auto-value">{{autoText}}</text>
+    </div>
+
+    <text class="tip">{{tipText}}</text>
+  </div>
+
+  <div class="kbd">
+    <div class="krow">
+      <div class="key" onclick="k1"><text class="key-text">1</text></div>
+      <div class="key" onclick="k2"><text class="key-text">2</text></div>
+      <div class="key" onclick="k3"><text class="key-text">3</text></div>
+      <div class="key" onclick="k4"><text class="key-text">4</text></div>
+      <div class="key" onclick="k5"><text class="key-text">5</text></div>
+      <div class="key" onclick="k6"><text class="key-text">6</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="k7"><text class="key-text">7</text></div>
+      <div class="key" onclick="k8"><text class="key-text">8</text></div>
+      <div class="key" onclick="k9"><text class="key-text">9</text></div>
+      <div class="key" onclick="k0"><text class="key-text">0</text></div>
+      <div class="key" onclick="ksqrt"><text class="key-text">√</text></div>
+      <div class="key" onclick="kpow"><text class="key-text">^</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="kplus"><text class="key-text">+</text></div>
+      <div class="key sym" onclick="kminus"><text class="key-text">−</text></div>
+      <div class="key sym" onclick="kinf"><text class="key-text">∞</text></div>
+      <div class="key sym" onclick="klp"><text class="key-text">(</text></div>
+      <div class="key sym" onclick="krp"><text class="key-text">)</text></div>
+      <div class="key sym" onclick="kdiv"><text class="key-text">/</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="kdot"><text class="key-text">.</text></div>
+      <div class="key wide" onclick="onBackspace"><text class="key-text">⌫</text></div>
+      <div class="key wide" onclick="onClearField"><text class="key-text">清空</text></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="btn-ghost" onclick="onBack"><text class="btn-text">返回</text></div>
+    <div class="btn-primary" onclick="onNext"><text class="btn-text-dark">{{btnText}}</text></div>
+  </div>
+</div>

@@ -1,0 +1,47 @@
+<div class="container">
+  <text class="title">{{pageTitle}}</text>
+
+  <div class="your-box">
+    <text class="your-text">{{yourInput}}</text>
+  </div>
+
+  <div class="calc-box" if="{{hasCalc}}">
+    <text class="calc-text">{{calcText}}</text>
+  </div>
+
+  <div class="steps-box">
+    <div class="pstep" if="{{h1}}">
+      <text class="pl1">{{a1}}</text>
+      <text class="pl2" if="{{c1}}">{{b1}}</text>
+    </div>
+    <div class="pstep" if="{{h2}}">
+      <text class="pl1">{{a2}}</text>
+      <text class="pl2" if="{{c2}}">{{b2}}</text>
+    </div>
+    <div class="pstep" if="{{h3}}">
+      <text class="pl1">{{a3}}</text>
+      <text class="pl2" if="{{c3}}">{{b3}}</text>
+    </div>
+    <div class="pstep" if="{{h4}}">
+      <text class="pl1">{{a4}}</text>
+      <text class="pl2" if="{{c4}}">{{b4}}</text>
+    </div>
+    <div class="pstep" if="{{h5}}">
+      <text class="pl1">{{a5}}</text>
+      <text class="pl2" if="{{c5}}">{{b5}}</text>
+    </div>
+    <div class="pstep" if="{{h6}}">
+      <text class="pl1">{{a6}}</text>
+      <text class="pl2" if="{{c6}}">{{b6}}</text>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <text class="v1">{{v1}}</text>
+    <text class="v2">{{v2}}</text>
+  </div>
+
+  <div class="footer">
+    <div class="btn-ghost" onclick="onBack"><text class="btn-text">返回修改</text></div>
+  </div>
+</div>

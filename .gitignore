@@ -1,0 +1,25 @@
+# 构建产物与本地缓存
+/build/
+/entry/build/
+/.hvigor/
+/.cache/
+/.idea/
+/.preview/
+/entry/.preview/
+/oh_modules/
+/entry/oh_modules/
+/node_modules/
+local.properties
+.sign/
+*.hap
+*.app
+*.bin
+*.log
+
+# 本机签名配置（含机器相关的加密凭据与本机路径），仓库中提供 build-profile.example.json5 作为模板
+/build-profile.json5
+
+# 运行时从本机 DevEco Studio 签名工具中取用的辅助文件，不随仓库分发
+/tools/decipher_util.js
+/tools/decrypt_pwd.js
+/tools/logger_stub.js
