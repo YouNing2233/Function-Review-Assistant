@@ -1,6 +1,6 @@
-# 函数复习助手 · WATCH GT 7 (Lite Wearable)
+# 函数计算器 · WATCH GT 7 (Lite Wearable)
 
-高中数学人教 B 版必修一函数复习应用，运行于轻量级智能穿戴设备。
+高中数学人教 B 版必修一函数计算器应用，运行于轻量级智能穿戴设备。
 
 > **要拿到可安装的 HAP，请直接看 [GET_HAP_STEPS.md](GET_HAP_STEPS.md)** —— 从下载 DevEco Studio 到装进手表的逐步路径，每一步含菜单入口、操作与成功标志。
 
@@ -68,7 +68,7 @@ Lite Wearable **不能用 USB 直连 DevEco 自动签名**，必须手动签名 
    - USB 连接手机与电脑，选择「传输文件」。
    - 将 HAP 拷贝到手机 `内部存储/haps/` 目录（若无该目录请新建）。
    - 打开「应用调测助手」→ 应用管理 → 选择该 HAP 安装。
-   - 安装完成后，手表应用列表出现「函数复习」图标，点击运行。
+   - 安装完成后，手表应用列表出现「函数计算器」图标，点击运行。
 
 ## 五、常见问题
 
@@ -122,7 +122,7 @@ python tools/gen_v14.py
 - 单调性过程页采用定义法符号推导（有理式及 √x / 1/√x 型根式），支持任取 x₁<x₂、通分、提取公因式 (x₁−x₂)、定号；其它含复合根式的解析式（如 √(x+1)）自动回退为数值抽样验证并在结果中注明。
 - 证明所用区间即填取值页所填的区间（开/闭括号由用户切换，±∞ 端恒为开）；闭端点必须属于定义域，否则过程页首步给出"闭端点不在定义域内"并终止；区间不能跨过无定义点或转折点（跨转折点会判"不单调"并给反例）。
 - 零点与最值：零点对整式/分式给出精确根（一次移项、二次 Δ、高次因式分解或有理根），对根式用零点存在定理 + 二分法给数值解；最值的候选点来自导函数分子为零的转折点，复合根式等非有理结构改用数值扫描找转折点，区间端点是否为闭端点按所填括号判定。解析器不支持 sin/cos/ln/绝对值。
-- **字体**：真机（GT 7）不内置 `HYQiHei-65S`，CSS 里一旦写 `font-family: HYQiHei-65S` 这些文字在手表上会整体不渲染（预览器正常）。v1.0.13 已把所有 `font-family` 声明删除，后续新增样式也请勿指定 `font-family`（v1.0.14 新增页面同样不含）。
+- **字体**：真机（GT 7）不内置 `HYQiHei-65S`，CSS 里一旦写 `font-family: HYQiHei-65S` 这些文字在手表上会整体不渲染（预览器正常）。v1.0.13 已把所有 `font-family` 声明删除，后续新增样式也请勿指定 `font-family`（v1.0.15 新增页面同样不含）。
 - 数据全部本地，无网络请求，无账号权限。
 
 ## 八、打包后处理（v1.0.12 起：对照 HAP STORE 成功签名包重做封装；v1.0.13 / v1.0.14 沿用）
@@ -154,7 +154,7 @@ python tools/repack_lite_hap.py
 流程：读 `entry-default-unsigned.bin` → 只改 `module.package` → 插入 `pack.info`、删 `*.js.map`
 → `hap-sign-tool sign-app -inForm bin` 内层签名 → 按参考包结构封装纯 zip HAP。覆盖
 `entry/build/default/outputs/default/entry-default-signed.hap`，并同步到工作区根目录
-`函数复习-signed.hap` 与 `函数复习-v<版本>.hap`（当前 v1.0.14）。`tools/decrypt_pwd.js` 只在运行时
+`函数计算器-signed.hap` 与 `函数计算器-v<版本>.hap`（当前 v1.0.15）。`tools/decrypt_pwd.js` 只在运行时
 从本机 `~/.ohos/config` 解密调试签名密码，不保存明文（该文件与 `tools/decipher_util.js`、`tools/logger_stub.js` 取自本机 DevEco Studio 签名工具的运行时文件，不随仓库分发；如需运行 repack 脚本，请从本机 DevEco 安装目录复制到 `tools/` 下）。
 
 ### 附：扁平 FA 结构的 `.app`（给 HAP STORE 等轻智能签名工具）
@@ -169,7 +169,7 @@ python tools/make_fa_app.py
 
 以官方扁平 HAP 为底，**保留完整新格式 `apiVersion`**（与 HAP STORE 成功签名包一致），只把
 `module.package` 改为 `bundleName`，重新装入 `.app` 并签名校验，输出根目录
-`函数复习-v<版本>.app`（与 `函数复习-signed.app` 相同）及官方原样对照 `函数复习-v<版本>-official.app`。
+`函数计算器-v<版本>.app`（与 `函数计算器-signed.app` 相同）及官方原样对照 `函数计算器-v<版本>-official.app`。
 
 完整重建顺序（两套产物并存）：
 

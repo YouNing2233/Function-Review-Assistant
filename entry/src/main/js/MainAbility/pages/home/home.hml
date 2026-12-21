@@ -1,5 +1,5 @@
 <div class="container">
-  <text class="title">函数复习</text>
+  <text class="title">函数计算器</text>
   <text class="subtitle">人教B版 · 必修一 · 腕上函数工具</text>
 
   <div class="entry" onclick="onCalc">

@@ -5,7 +5,7 @@
 
 前置：先运行 python tools/repack_lite_hap.py 生成修补后的 entry-default-signed.hap。
 用法：python tools/pack_app.py
-输出：根目录 函数复习-v<版本>.app 与 函数复习-signed.app
+输出：根目录 函数计算器-v<版本>.app 与 函数计算器-signed.app
 """
 import hashlib
 import json
@@ -59,7 +59,7 @@ def main():
 
     sha = hashlib.sha256(open(app_s, 'rb').read()).hexdigest()
     size = os.path.getsize(app_s)
-    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数复习-signed.app'))
+    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数计算器-signed.app'))
     ver = None
     with zipfile.ZipFile(app_s) as z:
         z.extract('entry-default.hap', STAGE)
@@ -69,11 +69,11 @@ def main():
     m = re.search(rb'"name":\s*"([0-9.]+)"', b)
     if m:
         ver = m.group(1).decode()
-        shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数复习-v%s.app' % ver))
+        shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数计算器-v%s.app' % ver))
     shutil.rmtree(STAGE, ignore_errors=True)
-    print('[done] 函数复习-signed.app  size=%d  sha256=%s' % (size, sha))
+    print('[done] 函数计算器-signed.app  size=%d  sha256=%s' % (size, sha))
     if ver:
-        print('[done2] 函数复习-v%s.app' % ver)
+        print('[done2] 函数计算器-v%s.app' % ver)
 
 
 if __name__ == '__main__':

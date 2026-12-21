@@ -2,11 +2,11 @@
   "string": [
     {
       "name": "MainAbility_desc",
-      "value": "函数复习助手"
+      "value": "函数计算器"
     },
     {
       "name": "MainAbility_label",
-      "value": "函数复习"
+      "value": "函数计算器"
     }
   ]
 }

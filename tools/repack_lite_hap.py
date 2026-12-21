@@ -31,7 +31,7 @@ com.huaxia.chronicle8a7c.hap 与官方产物逐层比对）：
     python tools/repack_lite_hap.py
 输出：
     entry/build/default/outputs/default/entry-default-signed.hap
-    以及工作区根目录的 函数复习-signed.hap / 函数复习-v<版本>.hap
+    以及工作区根目录的 函数计算器-signed.hap / 函数计算器-v<版本>.hap
 """
 import hashlib
 import json
@@ -279,8 +279,8 @@ def main():
     os.makedirs(BIN_DIR, exist_ok=True)
     shutil.copyfile(stage_signed, os.path.join(BIN_DIR, 'entry-default-signed.bin'))
     shutil.copyfile(stage_hap, os.path.join(OUT_DIR, 'entry-default-signed.hap'))
-    final_root = os.path.join(WORKSPACE, '函数复习-signed.hap')
-    final_ver = os.path.join(WORKSPACE, '函数复习-v%s.hap' % ver_name)
+    final_root = os.path.join(WORKSPACE, '函数计算器-signed.hap')
+    final_ver = os.path.join(WORKSPACE, '函数计算器-v%s.hap' % ver_name)
     shutil.copyfile(stage_hap, final_root)
     shutil.copyfile(stage_hap, final_ver)
 

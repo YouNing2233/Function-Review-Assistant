@@ -2,11 +2,11 @@
   "string": [
     {
       "name": "MainAbility_desc",
-      "value": "Function Study"
+      "value": "Function Calculator"
     },
     {
       "name": "MainAbility_label",
-      "value": "Functions"
+      "value": "Function Calculator"
     }
   ]
 }

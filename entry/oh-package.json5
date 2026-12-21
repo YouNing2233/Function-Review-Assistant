@@ -2,7 +2,7 @@
   "modelVersion": "5.0.0",
   "name": "entry",
   "version": "1.0.0",
-  "description": "函数复习助手主模块",
+  "description": "函数计算器主模块",
   "main": "",
   "author": "",
   "license": "MIT",

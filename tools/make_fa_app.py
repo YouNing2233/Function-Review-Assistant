@@ -13,8 +13,8 @@ Lite `.bin` 容器 HAP 不同。某些调试助手 / 签名站（如 HAP STORE�
      含 compileSdkVersion 等字段），只把 module.package 改为 bundleName
   3. 原样顺序重新打成 HAP，再装入 .app（entry-default.hap + pac.json + pack.info）
   4. 用同一调试证书签名并校验
-输出到工作区根目录：函数复习-v<版本>.app、函数复习-signed.app；
-并把未修改的官方 .app 另存为 函数复习-v<版本>-official.app 作为对照。
+输出到工作区根目录：函数计算器-v<版本>.app、函数计算器-signed.app；
+并把未修改的官方 .app 另存为 函数计算器-v<版本>-official.app 作为对照。
 
 前置：先执行 hvigorw assembleApp --mode project -p product=default -p buildMode=debug
 用法：python tools/make_fa_app.py
@@ -105,13 +105,13 @@ def main():
     ver = cfg['app']['version']['name']
     sha = hashlib.sha256(open(app_s, 'rb').read()).hexdigest()
     size = os.path.getsize(app_s)
-    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数复习-v%s.app' % ver))
-    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数复习-signed.app'))
-    shutil.copyfile(OFFICIAL_APP, os.path.join(R.WORKSPACE, '函数复习-v%s-official.app' % ver))
+    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数计算器-v%s.app' % ver))
+    shutil.copyfile(app_s, os.path.join(R.WORKSPACE, '函数计算器-signed.app'))
+    shutil.copyfile(OFFICIAL_APP, os.path.join(R.WORKSPACE, '函数计算器-v%s-official.app' % ver))
     shutil.rmtree(STAGE, ignore_errors=True)
     print('[patch] bundle=%s apiVersion compatible=%s target=%s compileSdkVersion=%s'
           % (bundle, api.get('compatible'), api.get('target'), api.get('compileSdkVersion')))
-    print('[done] 函数复习-v%s.app (扁平 FA 结构) size=%d sha256=%s' % (ver, size, sha))
+    print('[done] 函数计算器-v%s.app (扁平 FA 结构) size=%d sha256=%s' % (ver, size, sha))
 
 
 if __name__ == '__main__':

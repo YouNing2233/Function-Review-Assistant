@@ -150,7 +150,7 @@ FunctionStudy/entry/build/default/outputs/default/entry-default-signed.hap
    （无 `haps` 目录就新建一个）
 3. 手机打开 **「应用调测助手」→ 应用管理**
 4. 选择该 HAP → 安装
-5. 安装成功后，手表应用列表出现「**函数复习**」图标，点击运行
+5. 安装成功后，手表应用列表出现「**函数计算器**」图标，点击运行
 
 **成功标志**：手表上能打开应用，看到计算器页面。
 
@@ -179,7 +179,7 @@ FunctionStudy/entry/build/default/outputs/default/entry-default-signed.hap
 5. **容器尺寸**：根节点用 `width:100%;height:100%`（官方模板写法），固定 466px 在预览器里会被裁剪。
 6. **嵌套 for 谨慎**：键盘用三个单层循环，避免 `for` 嵌套 `for`（预览器渲染不稳定）。
 
-> 当前工作区源码已包含上述全部修复；`函数复习-signed.hap`（工作区根目录，与 Downloads 的 FunctionStudy-signed.hap 内容一致）是修复后构建的有效包。
+> 当前工作区源码已包含上述全部修复；`函数计算器-signed.hap`（工作区根目录，与 Downloads 的 FunctionStudy-signed.hap 内容一致）是修复后构建的有效包。
 
 ## 已验证的构建记录（本次成功）
 
@@ -207,7 +207,7 @@ FunctionStudy/entry/build/default/outputs/default/entry-default-signed.hap
 - 工具只把文件推送到手表，未触发系统安装注册 → 无桌面图标；
 - 工具用自己的密钥重新签名 → 与 AGC 证书不匹配，手表静默拒绝。
 
-验证：在第三方工具的「已安装应用」列表里查是否存在"函数复习"。没有即未真正装上。
+验证：在第三方工具的「已安装应用」列表里查是否存在"函数计算器"。没有即未真正装上。
 
 **关键事实**：官方「应用调测助手」不限定华为手机，任意安卓手机均可。安装「华为应用商店」→ 从中装「华为运动健康」+「应用调测助手」→ 运动健康配对手表 → 走官方通道安装本 HAP。无需修好原华为手机。
 
