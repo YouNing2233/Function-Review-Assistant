@@ -1,6 +1,6 @@
 <div class="container">
   <text class="title">识别结果</text>
-  <text class="subtitle">任意解析式 · 自动分析</text>
+  <text class="subtitle">任意解析式 · 分段/绝对值/参数</text>
 
   <div class="res-card" if="{{matched}}">
     <text class="res-fn">{{fnName}}</text>
@@ -14,7 +14,8 @@
     <text class="res-fn">无法识别</text>
     <text class="res-type">你输入：{{rawShow}}</text>
     <text class="res-hint">{{errMsg}}</text>
-    <text class="res-hint">例：1/√x、x^2、√(x+1)，可带 (0,10)</text>
+    <text class="res-hint">例：|x-1|、1/√x、x^2(x≥0);-x(x<0)</text>
+    <text class="res-hint">参数 a=2；定义域 (0,1) 单独填</text>
   </div>
 
   <text class="action-title">选择要计算的性质</text>

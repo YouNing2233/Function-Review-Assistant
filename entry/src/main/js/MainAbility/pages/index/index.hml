@@ -2,13 +2,27 @@
   <text class="title">{{pageTitle}}</text>
   <text class="subtitle">{{subtitle}}</text>
 
-  <div class="expr-box">
-    <text class="expr-prefix">f(x)=</text>
+  <div class="box expr-box" onclick="focusExpr">
+    <text class="expr-pre">{{exprPre}}</text>
     <text class="expr" if="{{hasExpr}}">{{expr}}</text>
     <text class="expr-hint" if="{{isEmpty}}">{{hintText}}</text>
   </div>
 
-  <div class="kbd">
+  <div class="box sub-box" if="{{isCalc}}" onclick="focusDom">
+    <text class="sub-label">{{domLabel}}</text>
+    <text class="sub-val" if="{{hasDom}}">{{dom}}</text>
+    <text class="sub-hint" if="{{domEmpty}}">{{domHint}}</text>
+  </div>
+
+  <div class="box sub-box" onclick="focusPar">
+    <text class="sub-label">{{parLabel}}</text>
+    <text class="sub-val" if="{{hasPar}}">{{par}}</text>
+    <text class="sub-hint" if="{{parEmpty}}">{{parHint}}</text>
+  </div>
+
+  <text class="focus-line">{{focusText}}</text>
+
+  <div class="kbd" if="{{kbMain}}">
     <div class="krow">
       <div class="key" onclick="k1"><text class="key-text">1</text></div>
       <div class="key" onclick="k2"><text class="key-text">2</text></div>
@@ -27,27 +41,70 @@
     </div>
     <div class="krow">
       <div class="key" onclick="kx"><text class="key-text">x</text></div>
-      <div class="key" onclick="kf"><text class="key-text">f</text></div>
       <div class="key" onclick="klp"><text class="key-text">(</text></div>
       <div class="key" onclick="krp"><text class="key-text">)</text></div>
       <div class="key" onclick="kpow"><text class="key-text">^</text></div>
       <div class="key" onclick="ksqrt"><text class="key-text">√</text></div>
+      <div class="key" onclick="kbar"><text class="key-text">|</text></div>
     </div>
     <div class="krow">
       <div class="key" onclick="kplus"><text class="key-text">+</text></div>
-      <div class="key" onclick="kminus"><text class="key-text">-</text></div>
+      <div class="key" onclick="kminus"><text class="key-text">−</text></div>
       <div class="key" onclick="kmul"><text class="key-text">*</text></div>
       <div class="key" onclick="kdiv"><text class="key-text">/</text></div>
-      <div class="key" onclick="kinf"><text class="key-text">∞</text></div>
-      <div class="key" onclick="kneg"><text class="key-text">−</text></div>
-    </div>
-    <div class="krow">
       <div class="key" onclick="klb"><text class="key-text">[</text></div>
       <div class="key" onclick="krb"><text class="key-text">]</text></div>
+    </div>
+    <div class="krow">
       <div class="key" onclick="kcomma"><text class="key-text">,</text></div>
+      <div class="key" onclick="kinf"><text class="key-text">∞</text></div>
       <div class="key" onclick="kcup"><text class="key-text">∪</text></div>
       <div class="key" onclick="kin"><text class="key-text">∈</text></div>
-      <div class="key" onclick="onClear"><text class="key-text">清空</text></div>
+      <div class="key" onclick="kbMore"><text class="key-text key-sm">字母</text></div>
+      <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
+    </div>
+  </div>
+
+  <div class="kbd" if="{{kbMore}}">
+    <div class="krow">
+      <div class="key" onclick="k0"><text class="key-text">0</text></div>
+      <div class="key" onclick="k1"><text class="key-text">1</text></div>
+      <div class="key" onclick="k2"><text class="key-text">2</text></div>
+      <div class="key" onclick="k3"><text class="key-text">3</text></div>
+      <div class="key" onclick="k4"><text class="key-text">4</text></div>
+      <div class="key" onclick="k5"><text class="key-text">5</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="k6"><text class="key-text">6</text></div>
+      <div class="key" onclick="k7"><text class="key-text">7</text></div>
+      <div class="key" onclick="k8"><text class="key-text">8</text></div>
+      <div class="key" onclick="k9"><text class="key-text">9</text></div>
+      <div class="key" onclick="kle"><text class="key-text">≤</text></div>
+      <div class="key" onclick="kge"><text class="key-text">≥</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="klt"><text class="key-text">＜</text></div>
+      <div class="key" onclick="kgt"><text class="key-text">＞</text></div>
+      <div class="key" onclick="keq"><text class="key-text">=</text></div>
+      <div class="key" onclick="ksemi"><text class="key-text">;</text></div>
+      <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
+      <div class="key" onclick="kbMore"><text class="key-text key-sm">返回</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="ka"><text class="key-text">a</text></div>
+      <div class="key" onclick="kb"><text class="key-text">b</text></div>
+      <div class="key" onclick="kc"><text class="key-text">c</text></div>
+      <div class="key" onclick="kd"><text class="key-text">d</text></div>
+      <div class="key" onclick="kk"><text class="key-text">k</text></div>
+      <div class="key" onclick="km"><text class="key-text">m</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="kn"><text class="key-text">n</text></div>
+      <div class="key" onclick="kt"><text class="key-text">t</text></div>
+      <div class="key" onclick="kp"><text class="key-text">p</text></div>
+      <div class="key" onclick="kq"><text class="key-text">q</text></div>
+      <div class="key" onclick="kr"><text class="key-text">r</text></div>
+      <div class="key" onclick="ks"><text class="key-text">s</text></div>
     </div>
   </div>
 

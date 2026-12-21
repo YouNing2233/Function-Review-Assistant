@@ -78,6 +78,8 @@ function xsList(arr) {
 export default {
   data: {
     expr: '',
+    dom: '',
+    par: '',
     values: [],
     pageTitle: '最值 · 求解过程',
     yourInput: '',
@@ -91,13 +93,17 @@ export default {
   onInit: function() {
     var p = readParams();
     var expr = (p && p.expr !== undefined && p.expr !== null) ? ('' + p.expr) : (this.expr || '');
+    var domP = (p && p.dom !== undefined && p.dom !== null) ? ('' + p.dom) : undefined;
+    var parText = (p && p.par !== undefined && p.par !== null) ? ('' + p.par) : (this.par || '');
     var vals = (p && p.values) ? p.values : (this.values || []);
     this.expr = expr;
+    this.par = parText;
     this.values = vals;
     this.pageTitle = '最值 · 求解过程';
     var A = [], B = [], C = [];
-    var info = splitExprDomain(expr);
-    var parsed = parseExprText(info.expr);
+    var info = splitExprDomain(expr, domP);
+    this.dom = (domP === undefined) ? info.domText : domP;
+    var parsed = parseFuncText(info.expr);
     if (!parsed.ast) {
       this.yourInput = '你输入：' + shorten(expr === '' ? '（空）' : expr, 22);
       A.push('1 检查输入 解析式有误：' + parsed.err);
@@ -108,6 +114,7 @@ export default {
       setSteps(this, A, B, C);
       return;
     }
+    parsed.ast = applyParams(parsed.ast, parText).ast;
     var ast = parsed.ast;
     var exprShort = shorten(astStr(ast, false), 16);
     var natInts = computeDomain(ast);
@@ -124,7 +131,7 @@ export default {
     var domInts = natInts;
     var domText = domainText(natInts);
     var hasUser = false;
-    if (info.domText && isSubsetInts(info.domInts, natInts)) {
+    if (!info.domErr && info.domText && info.domInts && isSubsetInts(info.domInts, natInts)) {
       domInts = info.domInts;
       domText = info.domText;
       hasUser = true;
@@ -376,6 +383,6 @@ export default {
     setSteps(this, A, B, C);
   },
   onBack: function() {
-    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, kind: 'ext', values: this.values } });
+    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, dom: this.dom, par: this.par, kind: 'ext', values: this.values } });
   }
 };

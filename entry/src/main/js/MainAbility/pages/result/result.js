@@ -5,7 +5,9 @@ function normalizeExpr(expr) {
   var s = expr ? ('' + expr) : '';
   s = s.split(' ').join('').split('\n').join('').split('\r').join('').split('\t').join('');
   s = s.split('（').join('(').split('）').join(')').split('［').join('[').split('］').join(']');
-  s = s.split('＝').join('=').split('，').join(',').split('．').join('.');
+  s = s.split('｛').join('{').split('｝').join('}').split('；').join(';').split('，').join(',').split('．').join('.');
+  s = s.split('｜').join('|');
+  s = s.split('≥').join('>=').split('≤').join('<=').split('＞').join('>').split('＜').join('<').split('＝').join('=');
   s = s.split('−').join('-').split('–').join('-').split('—').join('-');
   s = s.split('×').join('*').split('·').join('*').split('÷').join('/').split('／').join('/');
   s = s.split('²').join('^2').split('³').join('^3');
@@ -60,9 +62,10 @@ function parseIntervals(d) {
   return out.length > 0 ? out : null;
 }
 
-function splitExprDomain(expr) {
+function splitExprDomain(expr, domParam) {
   var s = normalizeExpr(expr);
-  var i = 0;
+  var legacy = { expr: s, domText: '', domInts: null };
+  var i;
   for (i = 1; i < s.length; i++) {
     var c = s.charAt(i);
     if (c === '(' || c === '[') {
@@ -71,7 +74,8 @@ function splitExprDomain(expr) {
       if (ints) {
         var left = s.substring(0, i);
         if (left !== '') {
-          return { expr: left, domText: rest, domInts: ints };
+          legacy = { expr: left, domText: rest, domInts: ints };
+          break;
         }
       }
     }
@@ -80,11 +84,130 @@ function splitExprDomain(expr) {
       var r = s.substring(i + 1);
       var ints2 = parseIntervals(r);
       if (ints2 && l !== '') {
-        return { expr: l, domText: r, domInts: ints2 };
+        legacy = { expr: l, domText: r, domInts: ints2 };
+        break;
       }
     }
   }
-  return { expr: s, domText: '', domInts: null };
+  if (domParam !== undefined && domParam !== null) {
+    var dt = strTrim('' + domParam);
+    if (dt === '') {
+      return { expr: legacy.expr, domText: '', domInts: null, domErr: '' };
+    }
+    var ui = parseUserDomain(dt);
+    if (!ui) {
+      return { expr: legacy.expr, domText: dt, domInts: null, domErr: '定义域写法有误：' + dt };
+    }
+    return { expr: legacy.expr, domText: domainText(ui), domInts: ui, domErr: '' };
+  }
+  return { expr: legacy.expr, domText: legacy.domText, domInts: legacy.domInts, domErr: '' };
+}
+
+function parseUserDomain(d) {
+  var s = normalizeExpr(d);
+  if (!s) { return null; }
+  if (s === 'R' || s === 'r') { return [{ lo: -Infinity, hi: Infinity, lc: false, hc: false }]; }
+  if (s.indexOf('x∈') === 0) { s = s.substring(2); }
+  var ints = parseIntervals(s);
+  if (ints) { return ints; }
+  var pi = parseCondText(s);
+  if (pi && pi.ints) { return pi.ints; }
+  return null;
+}
+
+function collectParams(n, out) {
+  if (!out) { out = []; }
+  if (!n) { return out; }
+  if (n.t === 'par') {
+    if (out.indexOf(n.name) < 0) { out.push(n.name); }
+    return out;
+  }
+  if (n.t === 'neg' || n.t === 'sqrt' || n.t === 'abs') {
+    return collectParams(n.a, out);
+  }
+  if (n.t === 'piece') {
+    var i;
+    for (i = 0; i < n.br.length; i++) { collectParams(n.br[i].e, out); }
+    return out;
+  }
+  if (n.t === 'op') {
+    collectParams(n.l, out);
+    collectParams(n.r, out);
+  }
+  return out;
+}
+
+function parseParamEnv(text) {
+  var env = {};
+  var s = normalizeExpr(text);
+  if (!s) { return env; }
+  var parts = s.split(',');
+  var i;
+  for (i = 0; i < parts.length; i++) {
+    var seg = strTrim(parts[i]);
+    if (seg === '') { continue; }
+    var eq = seg.indexOf('=');
+    if (eq <= 0) { continue; }
+    var name = strTrim(seg.substring(0, eq)).toLowerCase();
+    var valTxt = strTrim(seg.substring(eq + 1));
+    if (name.length !== 1 || name < 'a' || name > 'z' || name === 'x') { continue; }
+    var pe = parseExprText(valTxt);
+    if (!pe.ast) { continue; }
+    var val = evalAst(pe.ast, 0, {});
+    if (val === val && val !== Infinity && val !== -Infinity) { env[name] = val; }
+  }
+  return env;
+}
+
+function bindAst(n, env) {
+  if (!n) { return n; }
+  if (n.t === 'par') {
+    var v = 1;
+    if (env && env[n.name] !== undefined) { v = env[n.name]; }
+    return { t: 'num', v: v };
+  }
+  if (n.t === 'neg' || n.t === 'sqrt' || n.t === 'abs') {
+    return { t: n.t, a: bindAst(n.a, env) };
+  }
+  if (n.t === 'piece') {
+    var brs = [];
+    var i;
+    for (i = 0; i < n.br.length; i++) {
+      brs.push({ e: bindAst(n.br[i].e, env), ints: n.br[i].ints });
+    }
+    return { t: 'piece', br: brs };
+  }
+  if (n.t === 'op') {
+    return { t: 'op', op: n.op, l: bindAst(n.l, env), r: bindAst(n.r, env) };
+  }
+  return n;
+}
+
+function applyParams(ast, text) {
+  var names = collectParams(ast, []);
+  var env = parseParamEnv(text);
+  var defs = [];
+  var i;
+  for (i = 0; i < names.length; i++) {
+    if (env[names[i]] === undefined) {
+      env[names[i]] = 1;
+      defs.push(names[i]);
+    }
+  }
+  return { ast: bindAst(ast, env), names: names, defs: defs, env: env };
+}
+
+function astHas(n, tp) {
+  if (!n) { return false; }
+  if (n.t === tp) { return true; }
+  if (n.t === 'neg' || n.t === 'sqrt' || n.t === 'abs') { return astHas(n.a, tp); }
+  if (n.t === 'piece') {
+    var i;
+    for (i = 0; i < n.br.length; i++) { if (astHas(n.br[i].e, tp)) { return true; } }
+    return false;
+  }
+  if (n.t === 'op') { return astHas(n.l, tp) || astHas(n.r, tp); }
+  return false;
 }
 
 function tokenize(s) {
@@ -110,6 +233,17 @@ function tokenize(s) {
       continue;
     }
     if (c === 'x' || c === 'X') { toks.push({ t: 'x' }); i++; continue; }
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+      var lc = c.toLowerCase();
+      if (lc === 'a' && i + 2 < n) {
+        var w = s.substring(i, i + 3).toLowerCase();
+        if (w === 'abs') { toks.push({ t: 'absfn' }); i += 3; continue; }
+      }
+      toks.push({ t: 'par', name: lc });
+      i++;
+      continue;
+    }
+    if (c === '|') { toks.push({ t: '|' }); i++; continue; }
     if (c === '+' || c === '-' || c === '*' || c === '/' || c === '^' || c === '(' || c === ')' || c === '√') {
       toks.push({ t: c });
       i++;
@@ -131,7 +265,7 @@ function pNext(p) {
 }
 function pStartsPrimary(t) {
   if (!t) { return false; }
-  return t.t === 'num' || t.t === 'x' || t.t === '(' || t.t === '√';
+  return t.t === 'num' || t.t === 'x' || t.t === '(' || t.t === '√' || t.t === '|' || t.t === 'par' || t.t === 'absfn';
 }
 function pExpr(p) {
   var node = pTerm(p);
@@ -159,7 +293,7 @@ function pTerm(p) {
       var r = pUnary(p);
       if (!r) { return null; }
       node = { t: 'op', op: t.t, l: node, r: r };
-    } else if (t && pStartsPrimary(t)) {
+    } else if (t && pStartsPrimary(t) && !(t.t === '|' && p.inBar > 0)) {
       var r2 = pUnary(p);
       if (!r2) { return null; }
       node = { t: 'op', op: '*', l: node, r: r2 };
@@ -197,6 +331,7 @@ function pAtom(p) {
   if (!t) { return null; }
   if (t.t === 'num') { pNext(p); return { t: 'num', v: t.v }; }
   if (t.t === 'x') { pNext(p); return { t: 'x' }; }
+  if (t.t === 'par') { pNext(p); return { t: 'par', name: t.name }; }
   if (t.t === '(') {
     pNext(p);
     var e = pExpr(p);
@@ -212,7 +347,210 @@ function pAtom(p) {
     if (!rad) { return null; }
     return { t: 'sqrt', a: rad };
   }
+  if (t.t === '|') {
+    pNext(p);
+    if (!p.inBar) { p.inBar = 0; }
+    p.inBar++;
+    var e1 = pExpr(p);
+    p.inBar--;
+    if (!e1) { return null; }
+    var bar = pPeek(p);
+    if (!bar || bar.t !== '|') { return null; }
+    pNext(p);
+    return { t: 'abs', a: e1 };
+  }
+  if (t.t === 'absfn') {
+    pNext(p);
+    var lp = pPeek(p);
+    if (!lp || lp.t !== '(') { return null; }
+    pNext(p);
+    var e2 = pExpr(p);
+    if (!e2) { return null; }
+    var rp = pPeek(p);
+    if (!rp || rp.t !== ')') { return null; }
+    pNext(p);
+    return { t: 'abs', a: e2 };
+  }
   return null;
+}
+
+function strTrim(s) {
+  var a = 0;
+  var b = s.length;
+  while (a < b && s.charAt(a) === ' ') { a++; }
+  while (b > a && s.charAt(b - 1) === ' ') { b--; }
+  return s.substring(a, b);
+}
+
+function parseCondText(cond) {
+  var c = normalizeExpr(cond);
+  if (c.indexOf('x') < 0 && c.indexOf('X') < 0) { return { err: '条件中缺少 x：' + cond }; }
+  var ix = c.indexOf('x');
+  if (ix < 0) { ix = c.indexOf('X'); }
+  var ix2 = c.indexOf('x', ix + 1);
+  if (ix2 >= 0) { return { err: '条件只能含一个 x：' + cond }; }
+  ix2 = c.indexOf('X', ix + 1);
+  if (ix2 >= 0) { return { err: '条件只能含一个 x：' + cond }; }
+  var ii = c.indexOf('∈');
+  if (ii >= 0) {
+    var lx = c.substring(0, ii);
+    var rx = c.substring(ii + 1);
+    if (lx !== 'x' && lx !== 'X') { return { err: '条件写法有误：' + cond }; }
+    var ints = parseIntervals(rx);
+    if (!ints) { return { err: '区间写法有误：' + cond }; }
+    return { ints: ints };
+  }
+  var leftS = strTrim(c.substring(0, ix));
+  var rightS = strTrim(c.substring(ix + 1));
+  var cv = NaN;
+  var lo = -Infinity;
+  var hi = Infinity;
+  var lc = false;
+  var hc = false;
+  function constOf(s) {
+    if (s === '') { return NaN; }
+    return parseBound(s);
+  }
+  function opHead(s) {
+    if (s.indexOf('<=') === 0) { return { op: '<=', rest: strTrim(s.substring(2)) }; }
+    if (s.indexOf('>=') === 0) { return { op: '>=', rest: strTrim(s.substring(2)) }; }
+    if (s.charAt(0) === '<') { return { op: '<', rest: strTrim(s.substring(1)) }; }
+    if (s.charAt(0) === '>') { return { op: '>', rest: strTrim(s.substring(1)) }; }
+    if (s.charAt(0) === '=') { return { op: '=', rest: strTrim(s.substring(1)) }; }
+    return null;
+  }
+  function opTail(s) {
+    var n = s.length;
+    if (n >= 2 && s.substring(n - 2) === '<=') { return { op: '<=', rest: strTrim(s.substring(0, n - 2)) }; }
+    if (n >= 2 && s.substring(n - 2) === '>=') { return { op: '>=', rest: strTrim(s.substring(0, n - 2)) }; }
+    if (s.charAt(n - 1) === '<') { return { op: '<', rest: strTrim(s.substring(0, n - 1)) }; }
+    if (s.charAt(n - 1) === '>') { return { op: '>', rest: strTrim(s.substring(0, n - 1)) }; }
+    if (s.charAt(n - 1) === '=') { return { op: '=', rest: strTrim(s.substring(0, n - 1)) }; }
+    return null;
+  }
+  if (leftS === '' && rightS !== '') {
+    var ph = opHead(rightS);
+    if (!ph) { return { err: '条件写法有误：' + cond }; }
+    cv = constOf(ph.rest);
+    if (cv !== cv) { return { err: '条件端点有误：' + cond }; }
+    if (ph.op === '<=') { hi = cv; hc = true; }
+    else if (ph.op === '<') { hi = cv; hc = false; }
+    else if (ph.op === '>=') { lo = cv; lc = true; }
+    else if (ph.op === '>') { lo = cv; lc = false; }
+    else { lo = cv; hi = cv; lc = true; hc = true; }
+  } else if (rightS === '' && leftS !== '') {
+    var st = opTail(leftS);
+    if (!st) { return { err: '条件写法有误：' + cond }; }
+    cv = constOf(st.rest);
+    if (cv !== cv) { return { err: '条件端点有误：' + cond }; }
+    if (st.op === '<=') { lo = cv; lc = true; }
+    else if (st.op === '<') { lo = cv; lc = false; }
+    else if (st.op === '>=') { hi = cv; hc = true; }
+    else if (st.op === '>') { hi = cv; hc = false; }
+    else { lo = cv; hi = cv; lc = true; hc = true; }
+  } else if (leftS !== '' && rightS !== '') {
+    var st2 = opTail(leftS);
+    var ph2 = opHead(rightS);
+    if (!st2 || !ph2) { return { err: '条件写法有误：' + cond }; }
+    if (!(st2.op === '<' || st2.op === '<=') || !(ph2.op === '<' || ph2.op === '<=')) {
+      return { err: '双向条件写法有误：' + cond };
+    }
+    var lv = constOf(st2.rest);
+    var hv = constOf(ph2.rest);
+    if (lv !== lv || hv !== hv) { return { err: '条件端点有误：' + cond }; }
+    lo = lv; lc = (st2.op === '<=');
+    hi = hv; hc = (ph2.op === '<=');
+  } else {
+    return { err: '条件写法有误：' + cond };
+  }
+  if (lo === -Infinity) { lc = false; }
+  if (hi === Infinity) { hc = false; }
+  if (lo > hi) { return { err: '条件范围为空：' + cond }; }
+  if (lo === hi && !(lc && hc)) { return { err: '条件范围为空：' + cond }; }
+  if (lo === hi && (lo === Infinity || lo === -Infinity)) { return { err: '条件范围无效：' + cond }; }
+  return { ints: [{ lo: lo, hi: hi, lc: lc, hc: hc }] };
+}
+
+function condTextOf(ints) {
+  if (!ints || ints.length === 0) { return '无解'; }
+  var s = '';
+  var i;
+  for (i = 0; i < ints.length; i++) {
+    var iv = ints[i];
+    var one;
+    if (iv.lo === -Infinity && iv.hi === Infinity) { one = 'x∈R'; }
+    else if (iv.lo === -Infinity) { one = 'x' + (iv.hc ? '≤' : '<') + fmtB(iv.hi); }
+    else if (iv.hi === Infinity) { one = 'x' + (iv.lc ? '≥' : '>') + fmtB(iv.lo); }
+    else if (iv.lo === iv.hi) { one = 'x=' + fmtB(iv.lo); }
+    else { one = fmtB(iv.lo) + (iv.lc ? '≤' : '<') + 'x' + (iv.hc ? '≤' : '<') + fmtB(iv.hi); }
+    s = s + (i > 0 ? ' 或 ' : '') + one;
+  }
+  return s;
+}
+
+function parsePieceText(s) {
+  var t = normalizeExpr(s);
+  if (t.length > 0 && t.charAt(0) === '{' && t.charAt(t.length - 1) === '}') {
+    t = t.substring(1, t.length - 1);
+  }
+  var raw = t.split(';');
+  var brs = [];
+  var k, i;
+  for (k = 0; k < raw.length; k++) {
+    var seg = strTrim(raw[k]);
+    if (seg === '') { continue; }
+    var cond = '';
+    var ex = '';
+    if (seg.charAt(seg.length - 1) === ')') {
+      var depth = 0;
+      var j = seg.length - 1;
+      var pos = -1;
+      for (; j >= 0; j--) {
+        var ch = seg.charAt(j);
+        if (ch === ')') { depth++; }
+        else if (ch === '(') { depth--; if (depth === 0) { pos = j; break; } }
+      }
+      if (pos > 0) {
+        var inner = seg.substring(pos + 1, seg.length - 1);
+        if ((inner.indexOf('x') >= 0 || inner.indexOf('X') >= 0) &&
+            (inner.indexOf('<') >= 0 || inner.indexOf('>') >= 0 || inner.indexOf('=') >= 0 || inner.indexOf('∈') >= 0)) {
+          cond = inner;
+          ex = strTrim(seg.substring(0, pos));
+        }
+      }
+    }
+    if (cond === '') {
+      var ci = -1;
+      for (i = 0; i < seg.length; i++) { if (seg.charAt(i) === ',') { ci = i; } }
+      if (ci > 0) {
+        var right = strTrim(seg.substring(ci + 1));
+        if ((right.indexOf('x') >= 0 || right.indexOf('X') >= 0) &&
+            (right.indexOf('<') >= 0 || right.indexOf('>') >= 0 || right.indexOf('=') >= 0 || right.indexOf('∈') >= 0)) {
+          cond = right;
+          ex = strTrim(seg.substring(0, ci));
+        }
+      }
+    }
+    if (cond === '' || ex === '') {
+      return { ast: null, err: '第' + (brs.length + 1) + '段缺少条件，应写成 表达式(条件)，如 x^2(x≥0); -x(x<0)' };
+    }
+    var pi = parseCondText(cond);
+    if (pi.err) { return { ast: null, err: '第' + (brs.length + 1) + '段' + pi.err }; }
+    var pe = parseExprText(ex);
+    if (!pe.ast) { return { ast: null, err: '第' + (brs.length + 1) + '段解析式有误：' + pe.err }; }
+    brs.push({ e: pe.ast, ints: pi.ints });
+  }
+  if (brs.length === 0) { return { ast: null, err: '分段函数为空' }; }
+  return { ast: { t: 'piece', br: brs }, err: '' };
+}
+
+function parseFuncText(s) {
+  var t = normalizeExpr(s);
+  if (t === '') { return { ast: null, err: '解析式为空' }; }
+  if (t.indexOf(';') >= 0 || t.charAt(0) === '{' || t.indexOf('<') >= 0 || t.indexOf('>') >= 0 || t.indexOf('=') >= 0 || t.indexOf('∈') >= 0) {
+    return parsePieceText(t);
+  }
+  return parseExprText(t);
 }
 
 function parseExprText(s) {
@@ -233,18 +571,42 @@ function powNum(a, b) {
   return Math.pow(a, b);
 }
 
-function evalAst(node, x) {
+function evalAst(node, x, env) {
   if (!node) { return NaN; }
   if (node.t === 'num') { return node.v; }
   if (node.t === 'x') { return x; }
-  if (node.t === 'neg') { return -evalAst(node.a, x); }
+  if (node.t === 'tv') { return NaN; }
+  if (node.t === 'par') {
+    if (env && env[node.name] !== undefined) { return env[node.name]; }
+    return NaN;
+  }
+  if (node.t === 'neg') { return -evalAst(node.a, x, env); }
+  if (node.t === 'abs') {
+    var av = evalAst(node.a, x, env);
+    if (av !== av) { return NaN; }
+    return Math.abs(av);
+  }
   if (node.t === 'sqrt') {
-    var a = evalAst(node.a, x);
+    var a = evalAst(node.a, x, env);
     if (a < 0) { return NaN; }
     return Math.sqrt(a);
   }
-  var l = evalAst(node.l, x);
-  var r = evalAst(node.r, x);
+  if (node.t === 'piece') {
+    var brs = node.br;
+    var i, j;
+    for (i = 0; i < brs.length; i++) {
+      var br = brs[i];
+      var hit = false;
+      for (j = 0; j < br.ints.length; j++) {
+        var iv = br.ints[j];
+        if ((x > iv.lo || (x === iv.lo && iv.lc)) && (x < iv.hi || (x === iv.hi && iv.hc))) { hit = true; break; }
+      }
+      if (hit) { return evalAst(br.e, x, env); }
+    }
+    return NaN;
+  }
+  var l = evalAst(node.l, x, env);
+  var r = evalAst(node.r, x, env);
   if (node.op === '+') { return l + r; }
   if (node.op === '-') { return l - r; }
   if (node.op === '*') { return l * r; }
@@ -625,7 +987,8 @@ function precOf(n) {
     if (n.op === '^') { return 4; }
   }
   if (n.t === 'neg') { return 3; }
-  if (n.t === 'sqrt') { return 5; }
+  if (n.t === 'sqrt' || n.t === 'abs') { return 5; }
+  if (n.t === 'piece') { return 0; }
   return 6;
 }
 
@@ -633,11 +996,25 @@ function astStr(n, neg) {
   if (!n) { return ''; }
   if (n.t === 'num') { return numStr(n.v); }
   if (n.t === 'x') { return neg ? '(−x)' : 'x'; }
+  if (n.t === 'tv') { return 't'; }
+  if (n.t === 'par') { return n.name; }
   if (n.t === 'neg') {
     return '−' + astSub(n.a, 3, neg);
   }
+  if (n.t === 'abs') {
+    return '|' + astStr(n.a, false) + '|';
+  }
   if (n.t === 'sqrt') {
     return '√' + astSub(n.a, 5, neg);
+  }
+  if (n.t === 'piece') {
+    var ps = '';
+    var q;
+    for (q = 0; q < n.br.length; q++) {
+      if (q > 0) { ps += '；'; }
+      ps += astStr(n.br[q].e, false) + '(' + condTextOf(n.br[q].ints) + ')';
+    }
+    return ps;
   }
   var p = precOf(n);
   var l, r;
@@ -697,6 +1074,8 @@ function parityText(pc) {
 export default {
   data: {
     expr: '',
+    dom: '',
+    par: '',
     rawShow: '',
     matched: false,
     unmatched: true,
@@ -708,19 +1087,26 @@ export default {
   onInit: function() {
     var p = readParams();
     var expr = (p && p.expr !== undefined && p.expr !== null) ? ('' + p.expr) : (this.expr || '');
+    var domP = (p && p.dom !== undefined && p.dom !== null) ? ('' + p.dom) : undefined;
+    var parText = (p && p.par !== undefined && p.par !== null) ? ('' + p.par) : (this.par || '');
     this.expr = expr;
+    this.par = parText;
     this.rawShow = (expr === '') ? '（空）' : shorten(expr, 26);
     this.matched = false;
     this.unmatched = true;
     this.fnName = '';
     this.fnType = '';
     this.metaLines = [];
-    var info = splitExprDomain(expr);
-    var parsed = parseExprText(info.expr);
+    var info = splitExprDomain(expr, domP);
+    this.dom = (domP === undefined) ? info.domText : domP;
+    var parsed = parseFuncText(info.expr);
     if (!parsed.ast) {
       this.errMsg = parsed.err;
       return;
     }
+    var origAst = parsed.ast;
+    var pinfo = applyParams(origAst, parText);
+    parsed.ast = pinfo.ast;
     var natInts = computeDomain(parsed.ast);
     if (natInts.length === 0) {
       this.errMsg = '在实数范围内找不到有定义的点';
@@ -728,7 +1114,7 @@ export default {
     }
     this.matched = true;
     this.unmatched = false;
-    var exprTxt = astStr(parsed.ast, false);
+    var exprTxt = astStr(origAst, false);
     this.fnName = 'f(x) = ' + shorten(exprTxt, 15);
     var natText = domainText(natInts);
     this.fnType = '自然定义域 ' + shorten(natText, 24);
@@ -736,7 +1122,7 @@ export default {
     var domText = natText;
     var hasUser = false;
     var badDom = false;
-    if (info.domText) {
+    if (!info.domErr && info.domText && info.domInts) {
       if (isSubsetInts(info.domInts, natInts)) {
         domInts = info.domInts;
         domText = info.domText;
@@ -747,15 +1133,32 @@ export default {
     }
     var pc = parityCheck(parsed.ast, domInts);
     var pText = parityText(pc);
+    var extra = [];
+    if (astHas(parsed.ast, 'piece')) { extra.push('分段' + parsed.ast.br.length + '段'); }
+    else if (astHas(parsed.ast, 'abs')) { extra.push('含绝对值'); }
+    if (pinfo.names.length > 0) {
+      var pn = [];
+      var j;
+      for (j = 0; j < pinfo.names.length; j++) {
+        var nm = pinfo.names[j];
+        pn.push(nm + '=' + numStr(pinfo.env[nm]));
+      }
+      if (pinfo.defs.length > 0) { pn.push('默认'); }
+      extra.push('参数' + pn.join(','));
+    }
+    var exTxt = shorten(extra.join(' '), 12);
     var lines = [];
-    if (hasUser) {
-      lines.push('按输入定义域 ' + shorten(domText, 18) + '（已生效）');
+    if (info.domErr) {
+      lines.push('⚠ ' + shorten(info.domErr, 20));
       lines.push('奇偶性 ' + pText);
+    } else if (hasUser) {
+      lines.push('按输入定义域 ' + shorten(domText, 15) + '（已生效）');
+      lines.push('奇偶性 ' + pText + (exTxt ? ' · ' + exTxt : ''));
     } else if (badDom) {
       lines.push('⚠ 输入定义域含无意义点，按自然算');
-      lines.push('奇偶性 ' + pText);
+      lines.push('奇偶性 ' + pText + (exTxt ? ' · ' + exTxt : ''));
     } else {
-      lines.push('奇偶性 ' + pText);
+      lines.push('奇偶性 ' + pText + (exTxt ? ' · ' + exTxt : ''));
       var sx = pickOne(parsed.ast, domInts);
       if (sx === sx) {
         lines.push('示例 f(' + numStr(sx) + ') = ' + numStr(evalAst(parsed.ast, sx)));
@@ -764,19 +1167,19 @@ export default {
     this.metaLines = lines;
   },
   onMono: function() {
-    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, kind: 'mono' } });
+    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, dom: this.dom, par: this.par, kind: 'mono' } });
   },
   onParity: function() {
-    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, kind: 'parity' } });
+    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, dom: this.dom, par: this.par, kind: 'parity' } });
   },
   onZero: function() {
-    router.replace({ uri: 'pages/zero/zero', params: { expr: this.expr } });
+    router.replace({ uri: 'pages/zero/zero', params: { expr: this.expr, dom: this.dom, par: this.par } });
   },
   onExt: function() {
-    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, kind: 'ext' } });
+    router.replace({ uri: 'pages/fill/fill', params: { expr: this.expr, dom: this.dom, par: this.par, kind: 'ext' } });
   },
   onBack: function() {
-    router.replace({ uri: 'pages/index/index', params: { mode: 'calc' } });
+    router.replace({ uri: 'pages/index/index', params: { mode: 'calc', expr: this.expr, dom: this.dom, par: this.par } });
   },
   onHome: function() {
     router.replace({ uri: 'pages/home/home' });

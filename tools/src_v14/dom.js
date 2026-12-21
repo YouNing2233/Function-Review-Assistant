@@ -2,8 +2,13 @@
 function nodeHasX(n) {
   if (!n) { return false; }
   if (n.t === 'x') { return true; }
-  if (n.t === 'num') { return false; }
-  if (n.t === 'neg' || n.t === 'sqrt') { return nodeHasX(n.a); }
+  if (n.t === 'num' || n.t === 'par' || n.t === 'tv') { return false; }
+  if (n.t === 'neg' || n.t === 'sqrt' || n.t === 'abs') { return nodeHasX(n.a); }
+  if (n.t === 'piece') {
+    var i;
+    for (i = 0; i < n.br.length; i++) { if (nodeHasX(n.br[i].e)) { return true; } }
+    return false;
+  }
   return nodeHasX(n.l) || nodeHasX(n.r);
 }
 function listJoin(arr, sep) {
@@ -24,9 +29,21 @@ function condAdd(out, s) {
 }
 function condCollect(n, out) {
   if (!n) { return; }
-  if (n.t === 'num' || n.t === 'x') { return; }
+  if (n.t === 'num' || n.t === 'x' || n.t === 'par' || n.t === 'tv') { return; }
   if (n.t === 'neg') {
     condCollect(n.a, out);
+    return;
+  }
+  if (n.t === 'abs') {
+    condCollect(n.a, out);
+    return;
+  }
+  if (n.t === 'piece') {
+    var q;
+    for (q = 0; q < n.br.length; q++) {
+      condAdd(out, '第' + (q + 1) + '段 x 满足 ' + condTextOf(n.br[q].ints));
+      condCollect(n.br[q].e, out);
+    }
     return;
   }
   if (n.t === 'sqrt') {
@@ -71,6 +88,7 @@ function setSteps(pg, A, B, C) {
 export default {
   data: {
     expr: '',
+    par: '',
     pageTitle: '求定义域 · 逐步求解',
     yourInput: '',
     h1: false, h2: false, h3: false, h4: false, h5: false, h6: false,
@@ -83,11 +101,13 @@ export default {
   onInit: function() {
     var p = readParams();
     var expr = (p && p.expr !== undefined && p.expr !== null) ? ('' + p.expr) : (this.expr || '');
+    var parText = (p && p.par !== undefined && p.par !== null) ? ('' + p.par) : (this.par || '');
     this.expr = expr;
+    this.par = parText;
     this.pageTitle = '求定义域 · 逐步求解';
     var A = [], B = [], C = [];
     var info = splitExprDomain(expr);
-    var parsed = parseExprText(info.expr);
+    var parsed = parseFuncText(info.expr);
     if (!parsed.ast) {
       this.yourInput = '你输入：' + shorten(expr === '' ? '（空）' : expr, 22);
       A.push('1 检查输入 解析式有误：' + parsed.err);
@@ -98,6 +118,7 @@ export default {
       setSteps(this, A, B, C);
       return;
     }
+    parsed.ast = applyParams(parsed.ast, parText).ast;
     this.yourInput = 'f(x) = ' + shorten(astStr(parsed.ast, false), 20);
     var natInts = computeDomain(parsed.ast);
     var conds = [];
@@ -151,7 +172,7 @@ export default {
     setSteps(this, A, B, C);
   },
   onBack: function() {
-    router.replace({ uri: 'pages/index/index', params: { mode: 'dom' } });
+    router.replace({ uri: 'pages/index/index', params: { mode: 'dom', expr: this.expr, par: this.par } });
   },
   onHome: function() {
     router.replace({ uri: 'pages/home/home' });

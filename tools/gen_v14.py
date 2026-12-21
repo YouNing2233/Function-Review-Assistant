@@ -14,6 +14,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = os.path.join(ROOT, 'entry', 'src', 'main', 'js', 'MainAbility', 'pages')
 SRC = os.path.join(ROOT, 'tools', 'src_v14')
+SRC15 = os.path.join(ROOT, 'tools', 'src_v15')
 
 
 def read(p):
@@ -61,13 +62,15 @@ def extract_func(src, name):
 
 
 ENGINE_NAMES = [
-    'normalizeExpr', 'parseBound', 'parseIntervals', 'splitExprDomain',
+    'normalizeExpr', 'parseBound', 'parseIntervals', 'splitExprDomain', 'parseUserDomain',
     'tokenize', 'pPeek', 'pNext', 'pStartsPrimary', 'pExpr', 'pTerm',
-    'pUnary', 'pPower', 'pAtom', 'parseExprText', 'powNum', 'evalAst',
+    'pUnary', 'pPower', 'pAtom', 'strTrim', 'parseCondText', 'condTextOf',
+    'parsePieceText', 'parseFuncText', 'parseExprText', 'powNum', 'evalAst',
     'isDef', 'numStr', 'fmtB', 'domainText', 'sampleValues',
     'refineBoundary', 'snapNum', 'computeDomain', 'isSubsetInts',
     'ivInDomain', 'inAnyInterval', 'mapT', 'precOf', 'astStr', 'astSub',
-    'shorten', 'readParams'
+    'shorten', 'readParams', 'collectParams', 'parseParamEnv', 'bindAst',
+    'applyParams', 'astHas'
 ]
 POLY_NAMES = [
     'hasVarNode', 'pZap', 'pAdd', 'pSub', 'pMul', 'pScale', 'pPow',
@@ -82,6 +85,100 @@ def compact(text):
     return '\n'.join(lines) + '\n'
 
 
+def minjs(src):
+    """保守压缩：去注释/缩进/运算符两侧空白，保留字符串与换行（防 ASI 问题）。"""
+    s = src.replace('\r\n', '\n')
+    out = []
+    i = 0
+    n = len(s)
+    st = None
+    while i < n:
+        c = s[i]
+        if st:
+            out.append(c)
+            if c == '\\' and i + 1 < n:
+                out.append(s[i + 1])
+                i += 2
+                continue
+            if c == st:
+                st = None
+            i += 1
+            continue
+        if c in "'\"":
+            st = c
+            out.append(c)
+            i += 1
+            continue
+        if c == '/' and i + 1 < n and s[i + 1] == '/':
+            j = s.find('\n', i)
+            if j < 0:
+                break
+            i = j
+            continue
+        if c == '/' and i + 1 < n and s[i + 1] == '*':
+            j = s.find('*/', i + 2)
+            if j < 0:
+                break
+            i = j + 2
+            continue
+        out.append(c)
+        i += 1
+    s = ''.join(out)
+    out = []
+    i = 0
+    n = len(s)
+    st = None
+    ws = ''
+
+    def isw(ch):
+        return ch.isalnum() or ch in '_$'
+
+    while i < n:
+        c = s[i]
+        if st:
+            out.append(c)
+            if c == '\\' and i + 1 < n:
+                out.append(s[i + 1])
+                i += 2
+                continue
+            if c == st:
+                st = None
+            i += 1
+            continue
+        if c in "'\"":
+            if ws:
+                if '\n' in ws:
+                    out.append('\n')
+                else:
+                    p = out[-1] if out else ''
+                    if p and ((isw(p) and isw(c)) or (p == c and p in '+-')):
+                        out.append(' ')
+                ws = ''
+            st = c
+            out.append(c)
+            i += 1
+            continue
+        if c in ' \t\r\n':
+            ws += c
+            i += 1
+            continue
+        if ws:
+            p = out[-1] if out else ''
+            if '\n' in ws:
+                out.append('\n')
+            else:
+                if p and ((isw(p) and isw(c)) or (p == c and p in '+-')):
+                    out.append(' ')
+            ws = ''
+        out.append(c)
+        i += 1
+    res = ''.join(out)
+    res = '\n'.join(ln.strip() for ln in res.split('\n'))
+    while '\n\n' in res:
+        res = res.replace('\n\n', '\n')
+    return res.strip() + '\n'
+
+
 def build_js(engine, poly, page_name):
     logic = read(os.path.join(SRC, page_name + '.js'))
     parts = ["import router from '@system.router';", '', '// ===== 解析与数值分析引擎（与 result/fill/proof 同源） =====']
@@ -91,7 +188,7 @@ def build_js(engine, poly, page_name):
         parts.append(poly)
         parts.append(read(os.path.join(SRC, 'common.js')))
     parts.append(logic)
-    return compact('\n'.join(parts))
+    return minjs('\n'.join(parts))
 
 
 HML_TMPL = '''<div class="container">
@@ -220,6 +317,25 @@ def main():
         with open(os.path.join(d, name + '.css'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(css)
         total.append('%s.js=%d' % (name, size))
+    # 求解析式页：引擎 + 多项式工具 + 求解逻辑
+    solve_logic = read(os.path.join(SRC15, 'solve.js'))
+    solve_js = minjs('\n'.join([
+        "import router from '@system.router';",
+        '',
+        '// ===== 解析与数值分析引擎（与 result/fill/proof 同源） =====',
+        engine,
+        '// ===== 多项式工具（与 proof 同源） =====',
+        poly,
+        solve_logic
+    ]))
+    ssize = len(solve_js.encode('utf-8'))
+    if ssize > 47 * 1024:
+        raise RuntimeError('solve.js too large: %d' % ssize)
+    sd = os.path.join(PAGES, 'solve')
+    os.makedirs(sd, exist_ok=True)
+    with open(os.path.join(sd, 'solve.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(solve_js)
+    total.append('solve.js=%d' % ssize)
     print('[gen_v14] engine=%d poly=%d  %s' % (len(compact(engine).encode()), len(compact(poly).encode()), ' '.join(total)))
 
 

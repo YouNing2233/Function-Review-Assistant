@@ -19,8 +19,8 @@
 }
 .entry {
   width: 366px;
-  height: 92px;
-  margin-top: 12px;
+  height: 84px;
+  margin-top: 10px;
   background-color: #1b2028;
   border-radius: 18px;
   flex-direction: row;
@@ -58,5 +58,5 @@
   font-size: 13px;
   height: 18px;
   color: #5c6470;
-  margin-top: 14px;
+  margin-top: 8px;
 }

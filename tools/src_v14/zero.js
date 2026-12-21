@@ -182,6 +182,29 @@ function refineMinAbs(ast, u, v) {
   }
   return (u + v) / 2;
 }
+function collectBreaks(n, out) {
+  if (!n) { return; }
+  if (n.t === 'piece') {
+    var i, j;
+    for (i = 0; i < n.br.length; i++) {
+      for (j = 0; j < n.br[i].ints.length; j++) {
+        var iv = n.br[i].ints[j];
+        if (iv.lo !== -Infinity) { out.push(iv.lo); }
+        if (iv.hi !== Infinity) { out.push(iv.hi); }
+      }
+      collectBreaks(n.br[i].e, out);
+    }
+    return;
+  }
+  if (n.t === 'neg' || n.t === 'sqrt' || n.t === 'abs') {
+    collectBreaks(n.a, out);
+    return;
+  }
+  if (n.t === 'op') {
+    collectBreaks(n.l, out);
+    collectBreaks(n.r, out);
+  }
+}
 function numericZeros(ast, domInts) {
   var roots = [];
   var wits = [];
@@ -208,6 +231,12 @@ function numericZeros(ast, domInts) {
     var grid = [];
     var N = 100;
     for (k = 1; k <= N; k++) { grid.push(mapT(k / (N + 1), lo, hi)); }
+    var bps = [];
+    collectBreaks(ast, bps);
+    for (k = 0; k < bps.length; k++) {
+      var bp = bps[k];
+      if (bp >= lo && bp <= hi && bp !== lo && bp !== hi) { grid.push(bp); }
+    }
     if (lo !== -Infinity) {
       for (p = 1; p <= 8; p++) {
         var d1 = Math.pow(10, -p) * (1 + Math.abs(lo));
@@ -265,9 +294,13 @@ function numericZeros(ast, domInts) {
       var a0 = Math.abs(fs[k - 1]);
       var a1 = Math.abs(fs[k]);
       var a2 = Math.abs(fs[k + 1]);
-      if (a1 <= a0 && a1 <= a2 && a1 < 1e-3) {
-        var rm = refineMinAbs(ast, xs[k - 1], xs[k + 1]);
-        if (rm === rm && isDef(ast, rm) && Math.abs(evalAst(ast, rm)) < 1e-8) { pushR(rm); }
+      if (a1 <= a0 && a1 <= a2) {
+        if (a1 < 1e-10) {
+          pushR(xs[k]);
+        } else {
+          var rm = refineMinAbs(ast, xs[k - 1], xs[k + 1]);
+          if (rm === rm && isDef(ast, rm) && Math.abs(evalAst(ast, rm)) < 1e-8) { pushR(rm); }
+        }
       }
     }
   }
@@ -316,6 +349,8 @@ function addCheckAndEnd(pg, A, B, C, roots, ansOverride, Q, isFrac, domInts, Qst
 export default {
   data: {
     expr: '',
+    dom: '',
+    par: '',
     pageTitle: '零点 · 求解过程',
     yourInput: '',
     h1: false, h2: false, h3: false, h4: false, h5: false, h6: false,
@@ -328,11 +363,15 @@ export default {
   onInit: function() {
     var p = readParams();
     var expr = (p && p.expr !== undefined && p.expr !== null) ? ('' + p.expr) : (this.expr || '');
+    var domP = (p && p.dom !== undefined && p.dom !== null) ? ('' + p.dom) : undefined;
+    var parText = (p && p.par !== undefined && p.par !== null) ? ('' + p.par) : (this.par || '');
     this.expr = expr;
+    this.par = parText;
     this.pageTitle = '零点 · 求解过程';
     var A = [], B = [], C = [];
-    var info = splitExprDomain(expr);
-    var parsed = parseExprText(info.expr);
+    var info = splitExprDomain(expr, domP);
+    this.dom = (domP === undefined) ? info.domText : domP;
+    var parsed = parseFuncText(info.expr);
     if (!parsed.ast) {
       this.yourInput = '你输入：' + shorten(expr === '' ? '（空）' : expr, 22);
       A.push('1 检查输入 解析式有误：' + parsed.err);
@@ -343,6 +382,7 @@ export default {
       setSteps(this, A, B, C);
       return;
     }
+    parsed.ast = applyParams(parsed.ast, parText).ast;
     var ast = parsed.ast;
     var exprTxt = astStr(ast, false);
     var natInts = computeDomain(ast);
@@ -350,7 +390,7 @@ export default {
     var domText = domainText(natInts);
     var hasUser = false;
     var badDom = false;
-    if (info.domText) {
+    if (!info.domErr && info.domText && info.domInts) {
       if (isSubsetInts(info.domInts, natInts)) {
         domInts = info.domInts;
         domText = info.domText;
@@ -503,7 +543,7 @@ export default {
     } else {
       var nz = numericZeros(ast, domInts);
       A.push('1 令 f(x)=0 在定义域 ' + domShort + ' 内解方程');
-      B.push('解析式含根式，用零点存在定理 + 二分法');
+      B.push('解析式含根式/绝对值/分段：零点存在定理 + 二分法');
       C.push(true);
       if (nz.roots.length === 0) {
         A.push('2 试值 在定义域内按序取点计算 f(x)');
@@ -543,6 +583,6 @@ export default {
     setSteps(this, A, B, C);
   },
   onBack: function() {
-    router.replace({ uri: 'pages/result/result', params: { expr: this.expr } });
+    router.replace({ uri: 'pages/result/result', params: { expr: this.expr, dom: this.dom, par: this.par } });
   }
 };

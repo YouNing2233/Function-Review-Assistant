@@ -18,5 +18,13 @@
     <text class="entry-arrow">›</text>
   </div>
 
+  <div class="entry" onclick="onSolve">
+    <div class="entry-left">
+      <text class="entry-name">求解析式</text>
+      <text class="entry-desc">奇偶性构造 · 换元法 · 逐步推导</text>
+    </div>
+    <text class="entry-arrow">›</text>
+  </div>
+
   <text class="foot">输入自己的解析式，过程全部展开</text>
 </div>

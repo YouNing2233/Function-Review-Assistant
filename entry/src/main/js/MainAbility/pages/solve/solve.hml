@@ -1,0 +1,97 @@
+<div class="root">
+<div class="container" if="{{inputView}}">
+  <text class="title">{{pageTitle}}</text>
+  <text class="subtitle">{{subtitle}}</text>
+
+  <div class="tab-row">
+    <div class="tab-on" if="{{isParity}}" onclick="switchParity"><text class="tab-on-text">奇偶构造</text></div>
+    <div class="tab" if="{{isSub}}" onclick="switchParity"><text class="tab-text">奇偶构造</text></div>
+    <div class="tab" if="{{isParity}}" onclick="switchSub"><text class="tab-text">换元法</text></div>
+    <div class="tab-on" if="{{isSub}}" onclick="switchSub"><text class="tab-on-text">换元法</text></div>
+  </div>
+
+  <div class="opt-row" if="{{isParity}}">
+    <div class="opt" onclick="toggleParity"><text class="opt-text">{{parName}} ⇄</text></div>
+    <div class="opt" onclick="toggleSide"><text class="opt-text">{{sideName}} ⇄</text></div>
+  </div>
+
+  <div class="field" if="{{isParity}}" onclick="focusGx">
+    <text class="fld-mark">{{gxMark}}</text>
+    <text class="fld-label">{{gxLabel}}</text>
+    <text class="fld-val" if="{{hasGx}}">{{gx}}</text>
+    <text class="fld-hint" if="{{gxEmpty}}">如 x^2+2x</text>
+  </div>
+
+  <div class="field" if="{{isSub}}" onclick="focusHx">
+    <text class="fld-mark">{{hxMark}}</text>
+    <text class="fld-label">g(x) =</text>
+    <text class="fld-val" if="{{hasHx}}">{{hx}}</text>
+    <text class="fld-hint" if="{{hxEmpty}}">内层，如 x+1</text>
+  </div>
+
+  <div class="field" if="{{isSub}}" onclick="focusFx">
+    <text class="fld-mark">{{fxMark}}</text>
+    <text class="fld-label">h(x) =</text>
+    <text class="fld-val" if="{{hasFx}}">{{fx}}</text>
+    <text class="fld-hint" if="{{fxEmpty}}">右边，如 x^2+2x</text>
+  </div>
+
+  <div class="err-box">
+    <text class="err-line" if="{{hasErr}}">{{errText}}</text>
+  </div>
+
+  <div class="kbd">
+    <div class="krow">
+      <div class="key" onclick="k1"><text class="key-text">1</text></div>
+      <div class="key" onclick="k2"><text class="key-text">2</text></div>
+      <div class="key" onclick="k3"><text class="key-text">3</text></div>
+      <div class="key" onclick="k4"><text class="key-text">4</text></div>
+      <div class="key" onclick="k5"><text class="key-text">5</text></div>
+      <div class="key" onclick="k6"><text class="key-text">6</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="k7"><text class="key-text">7</text></div>
+      <div class="key" onclick="k8"><text class="key-text">8</text></div>
+      <div class="key" onclick="k9"><text class="key-text">9</text></div>
+      <div class="key" onclick="k0"><text class="key-text">0</text></div>
+      <div class="key" onclick="kdot"><text class="key-text">.</text></div>
+      <div class="key" onclick="onBackspace"><text class="key-text">⌫</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="kx"><text class="key-text">x</text></div>
+      <div class="key" onclick="klp"><text class="key-text">(</text></div>
+      <div class="key" onclick="krp"><text class="key-text">)</text></div>
+      <div class="key" onclick="kpow"><text class="key-text">^</text></div>
+      <div class="key" onclick="ksqrt"><text class="key-text">√</text></div>
+      <div class="key" onclick="kbar"><text class="key-text">|</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="kplus"><text class="key-text">+</text></div>
+      <div class="key" onclick="kminus"><text class="key-text">−</text></div>
+      <div class="key" onclick="kmul"><text class="key-text">*</text></div>
+      <div class="key" onclick="kdiv"><text class="key-text">/</text></div>
+      <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="btn-ghost" onclick="onHome"><text class="btn-text">主页</text></div>
+    <div class="btn-primary" onclick="onSolve"><text class="btn-text-dark">求解</text></div>
+  </div>
+</div>
+
+<div class="container" if="{{hasResult}}">
+  <text class="title">{{resTitle}}</text>
+  <text class="subtitle">{{resSub}}</text>
+  <div class="res-card">
+    <text class="res-line" for="{{ln in resLines}}">{{ln}}</text>
+  </div>
+  <div class="steps-card">
+    <text class="step-line" for="{{st in resSteps}}">{{st}}</text>
+  </div>
+  <div class="footer">
+    <div class="btn-ghost" onclick="onReset"><text class="btn-text">修改</text></div>
+    <div class="btn-primary" onclick="onAnalyze"><text class="btn-text-dark">分析此式</text></div>
+  </div>
+</div>
+</div>
