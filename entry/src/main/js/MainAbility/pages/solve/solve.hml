@@ -4,10 +4,69 @@
   <text class="subtitle">{{subtitle}}</text>
 
   <div class="tab-row">
-    <div class="tab-on" if="{{isParity}}" onclick="switchParity"><text class="tab-on-text">奇偶构造</text></div>
-    <div class="tab" if="{{isSub}}" onclick="switchParity"><text class="tab-text">奇偶构造</text></div>
-    <div class="tab" if="{{isParity}}" onclick="switchSub"><text class="tab-text">换元法</text></div>
-    <div class="tab-on" if="{{isSub}}" onclick="switchSub"><text class="tab-on-text">换元法</text></div>
+    <div class="tab-on" if="{{pieceOn}}" onclick="switchPiece"><text class="tab-on-text">分段函数</text></div>
+    <div class="tab" if="{{pieceOff}}" onclick="switchPiece"><text class="tab-text">分段函数</text></div>
+    <div class="tab-on" if="{{parOn}}" onclick="switchParity"><text class="tab-on-text">奇偶构造</text></div>
+    <div class="tab" if="{{parOff}}" onclick="switchParity"><text class="tab-text">奇偶构造</text></div>
+    <div class="tab-on" if="{{subOn}}" onclick="switchSub"><text class="tab-on-text">换元法</text></div>
+    <div class="tab" if="{{subOff}}" onclick="switchSub"><text class="tab-text">换元法</text></div>
+  </div>
+
+  <div class="piece-box" if="{{isPiece}}">
+    <div class="fx-head">
+      <text class="fx-eq">f(x) =</text>
+    </div>
+
+    <div class="seg">
+      <div class="srow" onclick="pe1">
+        <text class="smark">{{m1e}}</text>
+        <text class="sidx">①</text>
+        <text class="slab">解析式</text>
+        <text class="sval" if="{{hasE1}}">{{e1}}</text>
+        <text class="shint" if="{{e1Empty}}">输入第1段解析式，如 x^2</text>
+      </div>
+      <div class="srow srow-b" onclick="pr1">
+        <text class="smark">{{m1r}}</text>
+        <text class="sidx"></text>
+        <text class="slab">范围</text>
+        <text class="sval" if="{{hasR1}}">{{r1}}</text>
+        <text class="shint" if="{{r1Empty}}">输入第1段范围，如 x≥0、0≤x＜1</text>
+      </div>
+    </div>
+
+    <div class="seg">
+      <div class="srow" onclick="pe2">
+        <text class="smark">{{m2e}}</text>
+        <text class="sidx">②</text>
+        <text class="slab">解析式</text>
+        <text class="sval" if="{{hasE2}}">{{e2}}</text>
+        <text class="shint" if="{{e2Empty}}">输入第2段解析式，如 −x</text>
+      </div>
+      <div class="srow srow-b" onclick="pr2">
+        <text class="smark">{{m2r}}</text>
+        <text class="sidx"></text>
+        <text class="slab">范围</text>
+        <text class="sval" if="{{hasR2}}">{{r2}}</text>
+        <text class="shint" if="{{r2Empty}}">输入第2段范围，如 x＜0</text>
+      </div>
+    </div>
+
+    <div class="seg">
+      <div class="srow" onclick="pe3">
+        <text class="smark">{{m3e}}</text>
+        <text class="sidx">③</text>
+        <text class="slab">解析式</text>
+        <text class="sval" if="{{hasE3}}">{{e3}}</text>
+        <text class="shint" if="{{e3Empty}}">第3段可空，如 1/x</text>
+      </div>
+      <div class="srow srow-b" onclick="pr3">
+        <text class="smark">{{m3r}}</text>
+        <text class="sidx"></text>
+        <text class="slab">范围</text>
+        <text class="sval" if="{{hasR3}}">{{r3}}</text>
+        <text class="shint" if="{{r3Empty}}">第3段可空，如 x≥1</text>
+      </div>
+    </div>
   </div>
 
   <div class="opt-row" if="{{isParity}}">
@@ -70,6 +129,15 @@
       <div class="key" onclick="kminus"><text class="key-text">−</text></div>
       <div class="key" onclick="kmul"><text class="key-text">*</text></div>
       <div class="key" onclick="kdiv"><text class="key-text">/</text></div>
+      <div class="key" onclick="kcomma"><text class="key-text">,</text></div>
+      <div class="key" onclick="keq"><text class="key-text">=</text></div>
+    </div>
+    <div class="krow">
+      <div class="key" onclick="klt"><text class="key-text">＜</text></div>
+      <div class="key" onclick="kgt"><text class="key-text">＞</text></div>
+      <div class="key" onclick="kle"><text class="key-text">≤</text></div>
+      <div class="key" onclick="kge"><text class="key-text">≥</text></div>
+      <div class="key" onclick="kin"><text class="key-text">∈</text></div>
       <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
     </div>
   </div>
@@ -83,12 +151,30 @@
 <div class="container" if="{{hasResult}}">
   <text class="title">{{resTitle}}</text>
   <text class="subtitle">{{resSub}}</text>
-  <div class="res-card">
+
+  <div class="ans-card" if="{{isPieceRes}}">
+    <div class="ans-row">
+      <text class="ans-fx">f(x) =</text>
+      <text class="ans-brace ans-b1" if="{{brk1}}">{</text>
+      <text class="ans-brace ans-b2" if="{{brk2}}">{</text>
+      <text class="ans-brace ans-b3" if="{{brk3}}">{</text>
+      <text class="ans-brace ans-b4" if="{{brk4}}">{</text>
+      <text class="ans-brace ans-b5" if="{{brk5}}">{</text>
+      <text class="ans-brace ans-b6" if="{{brk6}}">{</text>
+      <div class="ans-col">
+        <text class="ans-line" for="{{ln in resLines}}">{{ln}}</text>
+      </div>
+    </div>
+  </div>
+
+  <div class="res-card" if="{{isOtherRes}}">
     <text class="res-line" for="{{ln in resLines}}">{{ln}}</text>
   </div>
+
   <div class="steps-card">
     <text class="step-line" for="{{st in resSteps}}">{{st}}</text>
   </div>
+
   <div class="footer">
     <div class="btn-ghost" onclick="onReset"><text class="btn-text">修改</text></div>
     <div class="btn-primary" onclick="onAnalyze"><text class="btn-text-dark">分析此式</text></div>

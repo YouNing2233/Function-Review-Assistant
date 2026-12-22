@@ -351,6 +351,142 @@ function buildSub(innerText, rhsText) {
   };
 }
 
+// ===== 分段函数：1~3 段解析式 + 取值范围 → 答题卡格式 =====
+function pieceIntsFull() {
+  return [{ lo: -Infinity, hi: Infinity, lc: false, hc: false }];
+}
+
+function intContains(iv, v) {
+  if (v < iv.lo || v > iv.hi) { return false; }
+  if (v === iv.lo && !iv.lc) { return false; }
+  if (v === iv.hi && !iv.hc) { return false; }
+  return true;
+}
+
+function pieceOverlap(A, B) {
+  var i;
+  var j;
+  for (i = 0; i < A.length; i++) {
+    for (j = 0; j < B.length; j++) {
+      var a = A[i];
+      var b = B[j];
+      var lo = a.lo > b.lo ? a.lo : b.lo;
+      var hi = a.hi < b.hi ? a.hi : b.hi;
+      if (lo < hi) { return true; }
+      if (lo === hi && intContains(a, lo) && intContains(b, lo)) { return true; }
+    }
+  }
+  return false;
+}
+
+function mergeInts(list) {
+  var arr = [];
+  var i;
+  for (i = 0; i < list.length; i++) { arr.push(list[i]); }
+  for (i = 1; i < arr.length; i++) {
+    var cur = arr[i];
+    var j = i - 1;
+    while (j >= 0 && (arr[j].lo > cur.lo || (arr[j].lo === cur.lo && !arr[j].lc && cur.lc))) {
+      arr[j + 1] = arr[j];
+      j--;
+    }
+    arr[j + 1] = cur;
+  }
+  var out = [];
+  for (i = 0; i < arr.length; i++) {
+    var it = arr[i];
+    if (out.length === 0) {
+      out.push({ lo: it.lo, hi: it.hi, lc: it.lc, hc: it.hc });
+      continue;
+    }
+    var last = out[out.length - 1];
+    var join = false;
+    if (it.lo < last.hi) { join = true; }
+    else if (it.lo === last.hi && (last.hc || it.lc)) { join = true; }
+    if (join) {
+      if (it.hi > last.hi) { last.hi = it.hi; last.hc = it.hc; }
+      else if (it.hi === last.hi) { last.hc = last.hc || it.hc; }
+    } else {
+      out.push({ lo: it.lo, hi: it.hi, lc: it.lc, hc: it.hc });
+    }
+  }
+  return out;
+}
+
+function pieceCondText(ints) {
+  if (ints.length === 1) { return condTextOf(ints); }
+  return 'x∈' + domainText(ints);
+}
+
+function buildPiece(segs) {
+  var brs = [];
+  var allInts = [];
+  var i;
+  for (i = 0; i < segs.length; i++) {
+    var no = i + 1;
+    var eRaw = strTrim(('' + segs[i].e) || '');
+    var rRaw = strTrim(('' + segs[i].r) || '');
+    if (eRaw === '' && rRaw === '') {
+      var j;
+      for (j = i + 1; j < segs.length; j++) {
+        if (strTrim(('' + segs[j].e) || '') !== '' || strTrim(('' + segs[j].r) || '') !== '') {
+          return { err: '请按顺序填写：第' + no + '段为空' };
+        }
+      }
+      break;
+    }
+    if (eRaw === '') { return { err: '第' + no + '段还缺解析式' }; }
+    if (rRaw === '') { return { err: '第' + no + '段还缺取值范围' }; }
+    var pe = parseExprText(normalizeExpr(eRaw));
+    if (!pe.ast) { return { err: '第' + no + '段解析式有误：' + pe.err }; }
+    var nr = normalizeExpr(rRaw);
+    var pi;
+    if (nr === 'R' || nr === 'r') {
+      pi = { ints: pieceIntsFull(), err: '' };
+    } else {
+      pi = parseCondText(nr);
+    }
+    if (pi.err) { return { err: '第' + no + '段范围有误：' + pi.err }; }
+    var k;
+    for (k = 0; k < brs.length; k++) {
+      if (pieceOverlap(brs[k].ints, pi.ints)) {
+        return { err: '第' + (k + 1) + '段与第' + no + '段范围重叠' };
+      }
+    }
+    var eTxt = astStr(pe.ast, false);
+    var cTxt = pieceCondText(pi.ints);
+    brs.push({ e: eTxt, cond: cTxt, ints: pi.ints });
+    for (k = 0; k < pi.ints.length; k++) { allInts.push(pi.ints[k]); }
+  }
+  if (brs.length === 0) { return { err: '请先填第1段的解析式和范围' }; }
+  var lines = [];
+  var steps = [];
+  var exprParts = [];
+  for (i = 0; i < brs.length; i++) {
+    var b = brs[i];
+    var one = b.e + ', ' + b.cond;
+    if (one.length > 24) {
+      lines.push(b.e + ',');
+      lines.push('  ' + b.cond);
+    } else {
+      lines.push(one);
+    }
+    exprParts.push(b.e + '(' + b.cond + ')');
+    steps.push('第' + (i + 1) + '段 f(x)=' + shorten(b.e, 11) + ' (' + shorten(b.cond, 10) + ')');
+  }
+  steps.push('检验：各段范围互不重叠');
+  var domTxt = domainText(mergeInts(allInts));
+  steps.push('定义域 = 并集：' + domTxt);
+  return {
+    isPiece: true,
+    resTitle: '求解析式 · 分段函数',
+    resSub: '共 ' + brs.length + ' 段 · 定义域 ' + domTxt,
+    resLines: lines,
+    resSteps: steps,
+    resExpr: exprParts.join(';')
+  };
+}
+
 function solveCut(s) {
   if (!s) { return ''; }
   return s.slice(0, s.length - 1);
@@ -360,8 +496,15 @@ export default {
   data: {
     pageTitle: '求解析式',
     subtitle: '',
-    isParity: true,
+    isPiece: true,
+    isParity: false,
     isSub: false,
+    pieceOn: true,
+    pieceOff: false,
+    parOn: false,
+    parOff: true,
+    subOn: false,
+    subOff: true,
     odd: true,
     sideIdx: 0,
     parName: '奇函数',
@@ -370,20 +513,52 @@ export default {
     gx: '',
     hx: '',
     fx: '',
+    e1: '',
+    r1: '',
+    e2: '',
+    r2: '',
+    e3: '',
+    r3: '',
     hasGx: false,
     gxEmpty: true,
     hasHx: false,
     hxEmpty: true,
     hasFx: false,
     fxEmpty: true,
-    focus: 'gx',
-    gxMark: '●',
+    hasE1: false,
+    e1Empty: true,
+    hasR1: false,
+    r1Empty: true,
+    hasE2: false,
+    e2Empty: true,
+    hasR2: false,
+    r2Empty: true,
+    hasE3: false,
+    e3Empty: true,
+    hasR3: false,
+    r3Empty: true,
+    focus: 'e1',
+    gxMark: '○',
     hxMark: '○',
     fxMark: '○',
+    m1e: '●',
+    m1r: '○',
+    m2e: '○',
+    m2r: '○',
+    m3e: '○',
+    m3r: '○',
     hasErr: false,
     errText: '',
     inputView: true,
     hasResult: false,
+    isPieceRes: false,
+    isOtherRes: false,
+    brk1: false,
+    brk2: false,
+    brk3: false,
+    brk4: false,
+    brk5: false,
+    brk6: false,
     resTitle: '',
     resSub: '',
     resLines: [],
@@ -391,18 +566,21 @@ export default {
     resExpr: ''
   },
   onInit: function() {
-    this.isParity = true;
+    this.isPiece = true;
+    this.isParity = false;
     this.isSub = false;
     this.odd = true;
     this.sideIdx = 0;
     this.parName = '奇函数';
     this.sideName = 'x>0';
     this.gxLabel = '当 x>0 时 f(x) =';
-    this.subtitle = '奇偶性 + 一段解析式 → 求 f(x)';
-    this.focus = 'gx';
+    this.subtitle = '填 1~3 段解析式与范围 → 答题卡格式';
+    this.focus = 'e1';
     this.inputView = true;
     this.hasResult = false;
     this.hasErr = false;
+    this.isPieceRes = false;
+    this.isOtherRes = false;
     this.refresh();
   },
   refresh: function() {
@@ -412,11 +590,50 @@ export default {
     this.hxEmpty = (this.hx === '');
     this.hasFx = (this.fx !== '');
     this.fxEmpty = (this.fx === '');
-    this.gxMark = (this.focus === 'gx') ? '●' : '○';
-    this.hxMark = (this.focus === 'hx') ? '●' : '○';
-    this.fxMark = (this.focus === 'fx') ? '●' : '○';
+    this.hasE1 = (this.e1 !== '');
+    this.e1Empty = (this.e1 === '');
+    this.hasR1 = (this.r1 !== '');
+    this.r1Empty = (this.r1 === '');
+    this.hasE2 = (this.e2 !== '');
+    this.e2Empty = (this.e2 === '');
+    this.hasR2 = (this.r2 !== '');
+    this.r2Empty = (this.r2 === '');
+    this.hasE3 = (this.e3 !== '');
+    this.e3Empty = (this.e3 === '');
+    this.hasR3 = (this.r3 !== '');
+    this.r3Empty = (this.r3 === '');
+    var f = this.focus;
+    this.gxMark = (f === 'gx') ? '●' : '○';
+    this.hxMark = (f === 'hx') ? '●' : '○';
+    this.fxMark = (f === 'fx') ? '●' : '○';
+    this.m1e = (f === 'e1') ? '●' : '○';
+    this.m1r = (f === 'r1') ? '●' : '○';
+    this.m2e = (f === 'e2') ? '●' : '○';
+    this.m2r = (f === 'r2') ? '●' : '○';
+    this.m3e = (f === 'e3') ? '●' : '○';
+    this.m3r = (f === 'r3') ? '●' : '○';
+    this.pieceOn = this.isPiece;
+    this.pieceOff = !this.isPiece;
+    this.parOn = this.isParity;
+    this.parOff = !this.isParity;
+    this.subOn = this.isSub;
+    this.subOff = !this.isSub;
+  },
+  switchPiece: function() {
+    this.isPiece = true;
+    this.isParity = false;
+    this.isSub = false;
+    this.subtitle = '填 1~3 段解析式与范围 → 答题卡格式';
+    this.focus = 'e1';
+    this.hasResult = false;
+    this.inputView = true;
+    this.hasErr = false;
+    this.isPieceRes = false;
+    this.isOtherRes = false;
+    this.refresh();
   },
   switchParity: function() {
+    this.isPiece = false;
     this.isParity = true;
     this.isSub = false;
     this.subtitle = '奇偶性 + 一段解析式 → 求 f(x)';
@@ -424,9 +641,12 @@ export default {
     this.hasResult = false;
     this.inputView = true;
     this.hasErr = false;
+    this.isPieceRes = false;
+    this.isOtherRes = false;
     this.refresh();
   },
   switchSub: function() {
+    this.isPiece = false;
     this.isParity = false;
     this.isSub = true;
     this.subtitle = '已知 f(g(x)) = h(x) → 换元求 f(x)';
@@ -434,6 +654,8 @@ export default {
     this.hasResult = false;
     this.inputView = true;
     this.hasErr = false;
+    this.isPieceRes = false;
+    this.isOtherRes = false;
     this.refresh();
   },
   toggleParity: function() {
@@ -465,35 +687,70 @@ export default {
     this.focus = 'fx';
     this.refresh();
   },
+  pe1: function() { this.pickSeg('e1'); },
+  pr1: function() { this.pickSeg('r1'); },
+  pe2: function() { this.pickSeg('e2'); },
+  pr2: function() { this.pickSeg('r2'); },
+  pe3: function() { this.pickSeg('e3'); },
+  pr3: function() { this.pickSeg('r3'); },
+  pickSeg: function(k) {
+    if (!this.isPiece) { return; }
+    this.focus = k;
+    this.refresh();
+  },
   onKey: function(ch) {
     if (!ch) { return; }
-    if (this.focus === 'gx' && this.isParity) {
+    var f = this.focus;
+    if (this.isPiece) {
+      if (f === 'e1') { this.e1 = this.e1 + ch; }
+      else if (f === 'r1') { this.r1 = this.r1 + ch; }
+      else if (f === 'e2') { this.e2 = this.e2 + ch; }
+      else if (f === 'r2') { this.r2 = this.r2 + ch; }
+      else if (f === 'e3') { this.e3 = this.e3 + ch; }
+      else if (f === 'r3') { this.r3 = this.r3 + ch; }
+    } else if (f === 'gx' && this.isParity) {
       this.gx = this.gx + ch;
-    } else if (this.focus === 'hx' && this.isSub) {
+    } else if (f === 'hx' && this.isSub) {
       this.hx = this.hx + ch;
-    } else if (this.focus === 'fx' && this.isSub) {
+    } else if (f === 'fx' && this.isSub) {
       this.fx = this.fx + ch;
     }
     this.hasErr = false;
     this.refresh();
   },
   onBackspace: function() {
-    if (this.focus === 'gx' && this.isParity) {
+    var f = this.focus;
+    if (this.isPiece) {
+      if (f === 'e1') { this.e1 = solveCut(this.e1); }
+      else if (f === 'r1') { this.r1 = solveCut(this.r1); }
+      else if (f === 'e2') { this.e2 = solveCut(this.e2); }
+      else if (f === 'r2') { this.r2 = solveCut(this.r2); }
+      else if (f === 'e3') { this.e3 = solveCut(this.e3); }
+      else if (f === 'r3') { this.r3 = solveCut(this.r3); }
+    } else if (f === 'gx' && this.isParity) {
       this.gx = solveCut(this.gx);
-    } else if (this.focus === 'hx' && this.isSub) {
+    } else if (f === 'hx' && this.isSub) {
       this.hx = solveCut(this.hx);
-    } else if (this.focus === 'fx' && this.isSub) {
+    } else if (f === 'fx' && this.isSub) {
       this.fx = solveCut(this.fx);
     }
     this.hasErr = false;
     this.refresh();
   },
   onClear: function() {
-    if (this.focus === 'gx' && this.isParity) {
+    var f = this.focus;
+    if (this.isPiece) {
+      if (f === 'e1') { this.e1 = ''; }
+      else if (f === 'r1') { this.r1 = ''; }
+      else if (f === 'e2') { this.e2 = ''; }
+      else if (f === 'r2') { this.r2 = ''; }
+      else if (f === 'e3') { this.e3 = ''; }
+      else if (f === 'r3') { this.r3 = ''; }
+    } else if (f === 'gx' && this.isParity) {
       this.gx = '';
-    } else if (this.focus === 'hx' && this.isSub) {
+    } else if (f === 'hx' && this.isSub) {
       this.hx = '';
-    } else if (this.focus === 'fx' && this.isSub) {
+    } else if (f === 'fx' && this.isSub) {
       this.fx = '';
     }
     this.hasErr = false;
@@ -504,7 +761,13 @@ export default {
   },
   onSolve: function() {
     var r;
-    if (this.isParity) {
+    if (this.isPiece) {
+      r = buildPiece([
+        { e: this.e1, r: this.r1 },
+        { e: this.e2, r: this.r2 },
+        { e: this.e3, r: this.r3 }
+      ]);
+    } else if (this.isParity) {
       if (this.gx === '') {
         this.errText = '请先填已知段解析式，如 x^2+2x';
         this.hasErr = true;
@@ -531,7 +794,18 @@ export default {
     this.resSub = r.resSub;
     this.resLines = r.resLines;
     this.resSteps = r.resSteps;
-    this.resExpr = r.resExpr;
+    this.resExpr = r.resExpr || '';
+    this.isPieceRes = (r.isPiece === true);
+    this.isOtherRes = !this.isPieceRes;
+    if (this.isPieceRes) {
+      var n = r.resLines.length;
+      this.brk1 = (n === 1);
+      this.brk2 = (n === 2);
+      this.brk3 = (n === 3);
+      this.brk4 = (n === 4);
+      this.brk5 = (n === 5);
+      this.brk6 = (n >= 6);
+    }
   },
   onReset: function() {
     this.hasResult = false;
@@ -564,5 +838,12 @@ export default {
   kplus: function() { this.onKey('+'); },
   kminus: function() { this.onKey('−'); },
   kmul: function() { this.onKey('*'); },
-  kdiv: function() { this.onKey('/'); }
+  kdiv: function() { this.onKey('/'); },
+  kcomma: function() { this.onKey(','); },
+  keq: function() { this.onKey('='); },
+  klt: function() { this.onKey('<'); },
+  kgt: function() { this.onKey('>'); },
+  kle: function() { this.onKey('≤'); },
+  kge: function() { this.onKey('≥'); },
+  kin: function() { this.onKey('∈'); }
 };

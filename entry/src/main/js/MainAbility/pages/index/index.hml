@@ -60,7 +60,7 @@
       <div class="key" onclick="kinf"><text class="key-text">∞</text></div>
       <div class="key" onclick="kcup"><text class="key-text">∪</text></div>
       <div class="key" onclick="kin"><text class="key-text">∈</text></div>
-      <div class="key" onclick="kbMore"><text class="key-text key-sm">字母</text></div>
+      <div class="key" onclick="onKbMore"><text class="key-text key-sm">字母</text></div>
       <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
     </div>
   </div>
@@ -88,7 +88,7 @@
       <div class="key" onclick="keq"><text class="key-text">=</text></div>
       <div class="key" onclick="ksemi"><text class="key-text">;</text></div>
       <div class="key" onclick="onClear"><text class="key-text key-sm">清空</text></div>
-      <div class="key" onclick="kbMore"><text class="key-text key-sm">返回</text></div>
+      <div class="key" onclick="onKbMore"><text class="key-text key-sm">返回</text></div>
     </div>
     <div class="krow">
       <div class="key" onclick="ka"><text class="key-text">a</text></div>

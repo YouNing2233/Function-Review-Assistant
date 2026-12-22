@@ -143,9 +143,10 @@ export default {
   onHome: function() {
     router.replace({ uri: 'pages/home/home' });
   },
-  kbMore: function() {
-    this.kbMain = !this.kbMain;
-    this.kbMore = !this.kbMain;
+  onKbMore: function() {
+    var toMore = this.kbMain;
+    this.kbMain = !toMore;
+    this.kbMore = toMore;
   },
   k0: function() { this.onKey('0'); },
   k1: function() { this.onKey('1'); },
